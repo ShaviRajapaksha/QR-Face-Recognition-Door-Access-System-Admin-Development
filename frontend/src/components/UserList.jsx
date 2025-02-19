@@ -118,6 +118,7 @@ const UserList = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      // First API call: Create user
       const token = localStorage.getItem('token');
       await axios.post('/api/users/register', newUser, {
         headers: {
