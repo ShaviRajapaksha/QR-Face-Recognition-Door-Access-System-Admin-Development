@@ -110,7 +110,7 @@ const CompanyList = () => {
     navigate(`/companies/${id}`);
   };
 
-  const StatusToggle = ({ company, handleToggleStatus }) => {
+  /*const StatusToggle = ({ company, handleToggleStatus }) => {
     const handleToggleClick = (e) => {
       e.stopPropagation(); // Prevent the parent div click handler from being triggered
       handleToggleStatus(company._id); // Call the status toggle function
@@ -144,6 +144,24 @@ const CompanyList = () => {
             <span className="text-red-500">Inactive</span>
           )}
         </span>
+      </div>
+    );
+  }; */
+
+  const StatusToggle = ({ company, handleToggleStatus }) => {
+    return (
+      <div className="flex items-center mt-4">
+        <select
+          className="px-2 py-1 border dark:border-none dark:bg-slate-800 dark:text-slate-300 rounded"
+          value={company.status}
+          onChange={(e) => {
+            handleToggleStatus(company._id, e.target.value); // Call handleToggleStatus with new status
+          }}
+        >
+          <option disabled>Status</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
       </div>
     );
   };  
@@ -224,16 +242,32 @@ const CompanyList = () => {
           {currentCompanies.map((company) => (
             <div
               key={company._id}
-              className="p-6 rounded-lg shadow-md bg-slate-100 dark:bg-slate-700 cursor-pointer hover:dark:bg-slate-800 hover:bg-slate-300"
+              className={`p-4 border dark:border-none rounded-lg shadow-sm ${
+                company.status === "active" ? "bg-slate-50 dark:bg-slate-700" : "bg-red-50 dark:bg-red-950 dark:bg-opacity-30"
+              }`}
               onClick={(e) => {
                 // Only navigate if the click isn't on the toggle area
-                if (!e.target.closest("label")) {
+                if (!e.target.closest("select")) {
                   handleTileClick(company._id);
                 }
               }}
             >
+            <div className="flex py-1 justify-between items-center text-slate-700 dark:text-gray-200 mb-2">
+              <div>
               <h3 className="text-xl font-semibold text-gray-900 dark:text-slate-100">{company.name}</h3>
               <p className="text-gray-600 dark:text-gray-400">{company.address}</p>
+              </div>
+              <span
+                className={`px-2 py-1 rounded text-sm ${
+                  company.status === 'active'
+                    ? 'bg-green-700 text-green-100 dark:bg-green-600 dark:text-green-100'
+                    : 'bg-red-600 bg-opacity-80 text-red-100 dark:bg-red-600 dark:text-red-100'
+                }`}
+              >
+                {company.status === 'active' ? 'Active' : 'Inactive'}
+              </span>
+
+            </div>
               {StatusToggle({ company, handleToggleStatus })}
             </div>
           ))}
@@ -256,7 +290,7 @@ const CompanyList = () => {
                   className="hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
                   onClick={(e) => {
                     // Only navigate if the click isn't on the toggle area
-                    if (!e.target.closest("label")) {
+                    if (!e.target.closest("select")) {
                       handleTileClick(company._id);
                     }
                   }}
