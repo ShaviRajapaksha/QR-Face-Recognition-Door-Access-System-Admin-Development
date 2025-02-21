@@ -31,8 +31,8 @@ Ensure you have the following installed:
 
 ### Clone the Repository
 ```sh
-git clone https://github.com/yourusername/SecurepassAI-Admin-Development.git
-cd SecurepassAI-Admin-Development
+git clone https://github.com/IT20272654/QR-Face-Recognition-Door-Access-System-Admin-Development.git
+cd QR-Face-Recognition-Door-Access-System-Admin-Development
 ```
 
 ### Backend Setup
