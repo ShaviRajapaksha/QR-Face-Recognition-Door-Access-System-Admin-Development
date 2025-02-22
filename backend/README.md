@@ -40,10 +40,6 @@ This project is the backend for the SecurepassAI-Admin-Development application. 
     PORT=5000
     MONGODB_URI=your_mongodb_uri
     FRONTEND_URL=your_frontend_url
-    EMAIL_USER=your_email
-    EMAIL_PASSWORD=app_password
-    EMAIL_HOST=smtp.example.com
-    EMAIL_PORT=email_config_port(587)
     ```
 
 ### Running the Application
