@@ -2,51 +2,12 @@ const PermissionRequest = require("../models/PermissionRequest");
 const User = require("../models/User");
 const Door = require("../models/Door");
 const AdminUser = require("../models/AdminUser");
+const { sendPermissionEmail } = require('./EmailController');
 const dotenv = require('dotenv');
 const nodemailer = require('nodemailer');
 const fs = require('fs');
 const path = require('path');
 dotenv.config();
-
-// Configure email transporter
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST,
-  port: process.env.EMAIL_PORT,
-  secure: false, // true for 465, false for other ports
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASSWORD
-  },
-  tls: {
-    rejectUnauthorized: false
-  }
-});
-
-const sendPermissionEmail = async (userEmail, permissionData) => {
-  try {
-    const mailOptions = {
-      from: `Access System <${process.env.EMAIL_USER}>`,
-      to: userEmail,
-      subject: 'Door Access Permission Granted',
-      html: `
-        <h2>Your access permission has been approved</h2>
-        <p><strong>Door Code:</strong> ${permissionData.doorCode}</p>
-        <p><strong>Room:</strong> ${permissionData.roomName}</p>
-        <p><strong>Location:</strong> ${permissionData.location}</p>
-        <p><strong>Date:</strong> ${new Date(permissionData.date).toLocaleDateString()}</p>
-        <p><strong>Access Time:</strong> ${permissionData.inTime} - ${permissionData.outTime}</p>
-
-        <p>${permissionData.message}</p>
-      `
-    };
-
-    await transporter.sendMail(mailOptions);
-    console.log('Email sent successfully to:', userEmail);
-  } catch (error) {
-    console.error('Error sending email:', error);
-    throw error;
-  }
-};
 
 const makePermissionRequest = async (req, res) => {
   try {
@@ -98,17 +59,8 @@ const makePermissionRequest = async (req, res) => {
     });
 
     await user.save();
-    //send email
-    await sendPermissionEmail(user.email, {
-      doorCode: doorInfo.doorCode,
-      roomName: doorInfo.roomName,
-      location: doorInfo.location,
-      date: savedRequest.date,
-      inTime: savedRequest.inTime,
-      outTime: savedRequest.outTime,
-      message: savedRequest.message
-    });
     
+    // ✅ Immediate response to the frontend
     res.status(201).json({
       _id: savedRequest._id,
       door: doorInfo.doorCode,
@@ -121,14 +73,27 @@ const makePermissionRequest = async (req, res) => {
       status: savedRequest.status
     });
 
-  } catch (error) {
-    console.error('Error creating permission request:', error);
-    res.status(500).json({ 
-      error: 'Error creating permission request',
-      details: error.message
+    // ✅ Send email asynchronously using setImmediate()
+    setImmediate(async () => {
+      try {
+        await sendPermissionEmail(user.email, {
+          doorCode: doorInfo.doorCode,
+          roomName: doorInfo.roomName,
+          location: doorInfo.location,
+          date: savedRequest.date,
+          inTime: savedRequest.inTime,
+          outTime: savedRequest.outTime,
+          message: savedRequest.message
+        });
+      } catch (error) {
+        console.error('Error sending permission email:', error);
+      }
     });
+  } catch (error) {
+    console.error('Error making permission request:', error);
+    res.status(500).json({ error: 'Error making permission request' });
   }
-};
+}
 
 const createPermissionRequest = async (req, res) => {
   const { userId, doorId, name, roomName, inTime, outTime, date, message } = req.body;
@@ -215,6 +180,23 @@ const approvePermissionRequest = async (req, res) => {
     });
 
     res.status(200).json(request);
+
+    // Send email to user
+    setImmediate(async () => {
+      try {
+        await sendPermissionEmail(user.email, {
+          doorCode: doorInfo.doorCode,
+          roomName: doorInfo.roomName,
+          location: doorInfo.location,
+          date: savedRequest.date,
+          inTime: savedRequest.inTime,
+          outTime: savedRequest.outTime,
+          message: savedRequest.message
+        });
+      } catch (error) {
+        console.error('Error sending permission email:', error);
+      }
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
