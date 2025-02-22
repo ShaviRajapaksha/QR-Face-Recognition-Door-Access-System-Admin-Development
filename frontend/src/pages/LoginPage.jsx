@@ -37,7 +37,11 @@ const LoginPage = () => {
       }, 2000); // You can adjust the delay as per your requirement
     } catch (err) {
       console.error("Login failed:", err);
-      setError("Invalid email or password");
+      if (err.response && err.response.data.error === 'Company is inactive. Cannot log in.') {
+        setError("Your company's account is inactive. Please contact support.");
+      } else {
+        setError("Invalid email or password");
+      }
     }
   };
 
