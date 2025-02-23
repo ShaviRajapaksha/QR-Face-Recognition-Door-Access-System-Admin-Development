@@ -3,6 +3,9 @@ const Door = require('../models/Door');
 const History = require('../models/History');
 const PermissionRequest = require('../models/PermissionRequest');
 const { hashPassword } = require('../helper/auth');
+const nodemailer = require('nodemailer');
+const fs = require('fs');
+const path = require('path');
 
 // Configure email transporter
 const transporter = nodemailer.createTransport({
