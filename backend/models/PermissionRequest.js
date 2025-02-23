@@ -44,7 +44,6 @@ const permissionRequestSchema = new Schema(
     },
     message: {
       type: String,
-      required: true,
     },
     requestTime: {
       type: Date,

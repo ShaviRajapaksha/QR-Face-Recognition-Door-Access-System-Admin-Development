@@ -51,15 +51,37 @@ const registerUser = async (req, res) => {
       password: hashedPassword,
       userId,
       profilePicture,
-      company: req.companyId, // Attach company ID to the new user
-      admin : req.adminUserId // Attach admin ID to the new user
+      company: req.companyId,
+      admin: req.adminUserId,
     });
 
-    console.log('User created:', user); // Log the created user
-    return res.json(user);
-  } catch (error) {
-    console.log(error);
-    res.status(500).json({ error: 'Error registering user' });
+    // ✅ Immediate response to the frontend
+    res.status(201).json({
+      _id: user._id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      userId: user.userId,
+      profilePicture: user.profilePicture,
+    });
+
+    // ✅ Send email asynchronously using setImmediate()
+    setImmediate(async () => {
+      try {
+        await sendRegistrationEmail(email, password);
+        console.log("Email sent successfully to:", email);
+      } catch (emailError) {
+        console.error("Email sending failed:", emailError);
+      }
+    });
+    console.log("User created:", user);
+
+  }catch (error) {
+    console.error('Registration error:', error);
+    res.status(500).json({ 
+      error: 'Error registering user',
+      details: error.message 
+    });
   }
 };
 
@@ -109,7 +131,6 @@ const checkEmailUniqueForUpdate = async (req, res) => {
 const getAllUsers = async (req, res) => {
   try {
     const users = await User.find({ company: req.companyId }); // Filter by company ID
-    console.log('Fetched users:', users); // Log the fetched users
     res.status(200).json(users);
   } catch (error) {
     console.log(error);
@@ -136,7 +157,6 @@ const getUserById = async (req, res) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    console.log('Fetched user:', user); // Log the fetched user
     res.status(200).json(user);
   } catch (error) {
     console.log(error);
