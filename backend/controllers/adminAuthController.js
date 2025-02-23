@@ -10,6 +10,11 @@ const loginAdminUser = async (req, res) => {
       return res.status(400).json({ error: 'Invalid credentials' });
     }
 
+    // Check if the company is inactive
+    if (user.company && user.company.status === 'inactive') {
+      return res.status(403).json({ error: 'Company is inactive. Cannot log in.' });
+    }
+    
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(400).json({ error: 'Invalid credentials' });

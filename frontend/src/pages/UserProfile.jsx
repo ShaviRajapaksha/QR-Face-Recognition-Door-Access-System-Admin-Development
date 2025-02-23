@@ -629,13 +629,10 @@ const UserProfile = () => {
                   Cancel
                 </button>
                 <button
-                onClick={handlePermissionSubmit}
-                className={`bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 ${
-                  Object.keys(validationErrors).length > 0 ? 'opacity-50 cursor-not-allowed' : ''
-                }`}
-                disabled={Object.keys(validationErrors).length > 0}
-              >
-                Submit
+                  onClick={handlePermissionSubmit}
+                  className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
+                >
+                  Submit
                 </button>
               </div>
             </div>
