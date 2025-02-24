@@ -3,6 +3,57 @@ const Company = require('../models/Company');
 const Door = require('../models/Door');
 const User = require('../models/User');
 const bcrypt = require('bcrypt');
+const nodemailer = require('nodemailer');
+const fs = require('fs');
+const path = require('path');
+
+// Configure email transporter
+const transporter = nodemailer.createTransport({
+  host: process.env.EMAIL_HOST,
+  port: process.env.EMAIL_PORT,
+  secure: false, // true for 465, false for other ports
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASSWORD
+  },
+  tls: {
+    rejectUnauthorized: false
+  }
+});
+
+const sendRegistrationEmail = async (email, password) => {
+  try {
+    const pdfPath = path.join(__dirname, '../resources/Admin-Guide-SecurePassAI.pdf');
+    const pdfAttachment = fs.readFileSync(pdfPath);
+
+    const mailOptions = {
+      from: `SLT mobitel <${process.env.EMAIL_USER}>`,
+      to: email,
+      subject: 'Registration Successful',
+      html: `
+        <div style="font-family: Arial, sans-serif; padding: 20px;">
+          <h2 style="color: #2563eb;">Welcome to Our System</h2>
+          <div style="background: #f3f4f6; padding: 20px; border-radius: 8px;">
+            <p>Your account has been successfully created!</p>
+            <p><strong>Email:</strong> ${email}</p>
+            <p><strong>Password:</strong> ${password}</p>
+            <p style="color: #ef4444;">Please keep your credentials secure and do not share them with anyone.</p>
+          </div>
+          <p style="margin-top: 20px;">Find attached our welcome documentation.</p>
+        </div>
+      `,
+      attachments: [{
+        filename: 'Admin-Guide-SecurePassAI.pdf',
+        content: pdfAttachment
+      }]
+    };
+
+    await transporter.sendMail(mailOptions);
+  } catch (error) {
+    console.error('Error sending registration email:', error);
+    throw error;
+  }
+};
 
 const createCompany = async (req, res) => {
   const { name, address } = req.body;
@@ -35,6 +86,17 @@ const createAdminUser = async (req, res) => {
     await company.save();
 
     res.status(201).json(adminUser);
+    
+    // ✅ Send email asynchronously using setImmediate()
+    setImmediate(async () => {
+      try {
+        await sendRegistrationEmail(email, password);
+        console.log("Email sent successfully to:", email);
+      } catch (emailError) {
+        console.error("Email sending failed:", emailError);
+      }
+    });
+
   } catch (error) {
     res.status(500).json({ error: 'Server error' });
   }

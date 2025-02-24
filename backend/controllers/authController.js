@@ -136,7 +136,6 @@ const registerUser = async (req, res) => {
   }
 };
 
-
 // Check email uniqueness
 const checkEmailUnique = async (req, res) => {
   const { email } = req.query;
