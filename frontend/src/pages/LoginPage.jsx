@@ -33,18 +33,19 @@ const LoginPage = () => {
       console.log("Login successful, navigating to dashboard...");
       setLoggedIn(true); // Set loggedIn to true after successful login
       setTimeout(() => {
-        window.location.reload(); // Refresh the page after login
+        // window.location.reload(); // Refresh the page after login
+        navigate("/dashboard");
       }, 2000); // You can adjust the delay as per your requirement
     } catch (err) {
       console.error("Login failed:", err);
       setError("Invalid email or password");
     }
   };
-
+/*
   const handleGoToDashboard = () => {
     navigate("/dashboard");
   };
-
+*/
   return (
     <div className="h-screen w-screen flex items-center justify-center bg-gray-800">
       <div className="h-full w-full flex bg-white overflow-hidden">
@@ -104,12 +105,15 @@ const LoginPage = () => {
               </button>
             </>
           ) : (
-            <button
+            /*<button
             className="w-full max-w-md mx-auto mt-6 px-4 py-2 bg-blue-500 text-white text-lg rounded-lg hover:bg-blue-600 transition"
             onClick={handleGoToDashboard}
             >
             Go to Dashboard
-          </button>
+          </button>*/
+          <div className="w-full max-w-md mx-auto mt-6 text-center text-lg text-green-500">
+					  Logging you in... Please wait.
+					</div>
           )}
         </div>
 
