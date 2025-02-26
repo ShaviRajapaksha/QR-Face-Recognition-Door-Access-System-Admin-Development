@@ -25,6 +25,12 @@ const CompanyProfile = () => {
   });
   const [nameAddressUnique, setNameAddressUnique] = useState(true); // Default to true
   const [nameAddressError, setNameAddressError] = useState("");
+  const [isModalVisible, setIsModalVisible] = useState(false);
+  const [success, setSuccess] = useState('');
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
   useEffect(() => {
     const fetchCompany = async () => {
@@ -146,6 +152,61 @@ const CompanyProfile = () => {
     }
   };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.post("/api/admin/create-admin", {
+        firstName,
+        lastName,
+        email,
+        password,
+        companyId: company._id,
+      }, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+  
+      console.log("Response from API:", response);
+  
+      setSuccess('Admin user created successfully');
+      setError('');
+  
+      // Copy login credentials to clipboard
+      const credentials = `Email: ${email}\nPassword: ${password}`;
+      await navigator.clipboard.writeText(credentials);
+      toast.success("Login credentials copied to clipboard. Please store them in a safe place and share them with the new admin user.", {
+        autoClose: 5000,
+      });
+  
+      // Reset form fields
+      setFirstName('');
+      setLastName('');
+      setEmail('');
+      setPassword('');
+  
+      // Refetch the company data to update the admin list
+      const updatedCompanyResponse = await axios.get(`/api/admin/companies/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        withCredentials: true,
+      });
+  
+      setCompany(updatedCompanyResponse.data); // Update the company data with the new admin
+      setIsModalVisible(false);
+    } catch (err) {
+      console.error("Error creating admin user:", err);
+      if (err.response) {
+        setError(`Failed to create admin user: ${err.response.data.message || err.response.statusText}`);
+      } else {
+        setError("An error occurred, please try again later.");
+      }
+      setSuccess('');
+    }
+  };
+
   if (loading) return <Spinner />;
   if (error) return <p>Error: {error}</p>;
 
@@ -210,9 +271,17 @@ const CompanyProfile = () => {
 
           {/* Admin Users List */}
           <div className="p-4 border dark:border-none rounded-lg shadow-sm bg-white dark:bg-slate-600">
-            <h3 className="text-xl font-semibold text-slate-800 dark:text-slate-200 mb-4">
-              Company Admins
-            </h3>
+          <div className="flex justify-between items-center">
+              <h3 className="text-xl font-semibold text-slate-800 dark:text-slate-200">
+                Company Admins
+              </h3>
+              <button
+                onClick={() => setIsModalVisible(true)}
+                className="bg-green-500 text-white py-2 px-6 rounded hover:bg-green-600"
+              >
+                Create Admin
+              </button>
+            </div>
             <table className="w-full mt-4 bg-white dark:bg-slate-700 shadow-md rounded-lg overflow-hidden">
               <thead>
                 <tr className="text-left bg-gray-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-gray-300 dark:border-slate-400">
@@ -320,6 +389,71 @@ const CompanyProfile = () => {
                 Save
               </button>
             </div>
+          </Modal>
+
+          {/* Modal for Creating Admin */}
+          <Modal isVisible={isModalVisible} onClose={() => setIsModalVisible(false)}>
+            <h2 className="text-xl font-semibold text-gray-800 dark:text-white">Create Admin User</h2>
+            {error && <p className="text-red-500">{error}</p>}
+            {success && <p className="text-green-500">{success}</p>}
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-slate-700 dark:text-slate-200">First Name</label>
+                <input
+                  type="text"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-slate-700 dark:text-slate-200">Last Name</label>
+                <input
+                  type="text"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-slate-700 dark:text-slate-200">Email</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-slate-700 dark:text-slate-200">Password</label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
+                  required
+                />
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  className="bg-gray-500 w-20 dark:bg-slate-500 text-white px-4 py-2 rounded mr-2"
+                  onClick={() => setIsModalVisible(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className={`bg-blue-500 w-20 text-white px-4 py-2 rounded ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  disabled={loading}
+                >
+                  {loading ? 'Saving...' : 'Save'}
+                </button>
+              </div>
+            </form>
           </Modal>
 
           {/* Delete Company Modal */}
