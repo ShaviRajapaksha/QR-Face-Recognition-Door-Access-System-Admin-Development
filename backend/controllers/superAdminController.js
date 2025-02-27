@@ -1,6 +1,7 @@
 const AdminUser = require('../models/AdminUser');
 const Company = require('../models/Company');
 const Door = require('../models/Door');
+const History = require('../models/History');
 const User = require('../models/User');
 const bcrypt = require('bcrypt');
 const nodemailer = require('nodemailer');
@@ -112,6 +113,38 @@ const getDoorsByAdmin = async (req, res) => {
   }
 };
 
+const getDoorsHistoryByAdmin = async (req, res) => {
+  try {
+    console.log('Fetching recent access doors for admin:', req.params.adminId);
+
+    // Find any door associated with the given admin to get the company ID
+    const door = await Door.findOne({ admin: req.params.adminId }).select('company');
+
+    if (!door) {
+      return res.status(404).json({ error: 'No doors found for this admin' });
+    }
+
+    const companyId = door.company;
+    console.log('Company ID found:', companyId);
+
+    // Find recent access records based on the company ID
+    const recentAccess = await History.find({ company: companyId })
+      .sort({ entryTime: -1 })
+      .limit(50)
+      .populate('user', 'firstName lastName'); // Populate user details
+
+    if (!recentAccess.length) {
+      return res.status(404).json({ error: 'No recent access records found' });
+    }
+
+    console.log('Fetched recent access doors:', recentAccess);
+    res.status(200).json(recentAccess);
+  } catch (error) {
+    console.error('Error fetching recent access doors:', error);
+    res.status(500).json({ error: 'Error fetching recent access doors' });
+  }
+};
+
 const getUsersByAdmin = async (req, res) => {
   try {
     const users = await User.find({ admin: req.params.adminId });
@@ -121,4 +154,4 @@ const getUsersByAdmin = async (req, res) => {
     res.status(500).json({ error: 'Error fetching users' });
   }
 };
-module.exports = { createCompany, createAdminUser,getDoorsByAdmin, getUsersByAdmin };
+module.exports = { createCompany, createAdminUser,getDoorsByAdmin, getUsersByAdmin,getDoorsHistoryByAdmin };

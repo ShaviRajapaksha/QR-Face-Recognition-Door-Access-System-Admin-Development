@@ -9,6 +9,7 @@ import Spinner from "../components/Spinner";
 const Doors = () => {
   const [doors, setDoors] = useState([]);
   const [accessRecords, setAccessRecords] = useState([]);
+  console.log("Access records:", accessRecords);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
