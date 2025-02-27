@@ -45,6 +45,7 @@ const UserProfile = () => {
     lastName: "",
     email: "",
     userId: "",
+    password: "",
   });
   const [emailUnique, setEmailUnique] = useState(null);
   const [emailError, setEmailError] = useState("");
@@ -53,6 +54,9 @@ const UserProfile = () => {
     inTime: '',
     outTime: ''
   });
+  const [initialUserData, setInitialUserData] = useState(null);
+  const [isSaveButtonVisible, setIsSaveButtonVisible] = useState(false);
+
   // Get current date and time
   const now = new Date();
   const currentDate = now.toISOString().split('T')[0];
@@ -97,11 +101,13 @@ const UserProfile = () => {
           withCredentials: true,
         });
         setUser(response.data);
+        setInitialUserData(response.data);
         setFormData({
           firstName: response.data.firstName,
           lastName: response.data.lastName,
           email: response.data.email,
           userId: response.data.userId,
+          password: "",
         });
         setPendingRequests(response.data.pendingRequests);
         setLoading(false);
@@ -180,13 +186,21 @@ const UserProfile = () => {
 
     try {
       const token = localStorage.getItem("token");
-      await axios.put(`/api/users/${id}`, formData, {
+
+      const dataToSend = { ...formData };
+      if (!formData.password) {
+        delete dataToSend.password;
+      }
+      await axios.put(`/api/users/${id}`, dataToSend, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
         withCredentials: true,
       });
-      setUser(formData);
+      setUser((prevUser) => ({
+        ...prevUser,
+        ...formData,
+      }));
       setIsEditModalOpen(false);
       toast.success("User information updated successfully!");
     } catch (err) {
@@ -295,8 +309,16 @@ const UserProfile = () => {
         setEmailError(response.data.isUnique ? "" : "Email already taken");
       } catch (error) {
         console.error("Error checking email uniqueness", error);
+        setEmailUnique(null);
       }
     }
+    const isModified = (
+      formData.firstName !== initialUserData.firstName ||
+      formData.lastName !== initialUserData.lastName ||
+      formData.email !== initialUserData.email ||
+      formData.password !== ""
+    );
+    setIsSaveButtonVisible(isModified);
   };
 
   const handleRequestUpdate = async () => {
@@ -473,6 +495,17 @@ const UserProfile = () => {
                 </p>
               )}
             </div>
+            <div className="mb-4">
+              <label className="block text-gray-700 dark:text-slate-200">Password</label>
+              <input
+                type="password"
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                placeholder='********'
+                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2  dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
+              />
+            </div>
             <div className="flex justify-end gap-2">
               <button
                 onClick={handleCloseEditModal}
@@ -483,11 +516,11 @@ const UserProfile = () => {
               <button
                 onClick={handleSave}
                 className={`w-20 px-4 py-2 rounded ${
-                  !emailUnique
+                  !isSaveButtonVisible 
                     ? "bg-gray-400 cursor-not-allowed"
                     : "bg-blue-500 text-white"
                 }`}
-                disabled={!emailUnique} // Disable submit if email is not unique
+                disabled={!isSaveButtonVisible } // Disable submit if email is not unique
               >
                 Save
               </button>

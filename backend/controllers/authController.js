@@ -6,6 +6,7 @@ const { hashPassword } = require('../helper/auth');
 const nodemailer = require('nodemailer');
 const fs = require('fs');
 const path = require('path');
+const bcrypt = require('bcrypt');
 
 // Configure email transporter
 const transporter = nodemailer.createTransport({
@@ -256,7 +257,7 @@ const removeDoorAccess = async (req, res) => {
 const updateUserById = async (req, res) => {
   try {
     const { id } = req.params;
-    const { firstName, lastName, email, userId } = req.body;
+    const { firstName, lastName, email, userId, password } = req.body;
     console.log('Updating user with id:', id); // Log the id
 
     // Check userId uniqueness
@@ -265,7 +266,16 @@ const updateUserById = async (req, res) => {
       return res.status(400).json({ error: 'User ID is already taken' });
     }
 
-    const user = await User.findOneAndUpdate({ _id: id, company: req.companyId }, { firstName, lastName, email, userId }, { new: true });
+    // Prepare the updated user data
+    const updateData = { firstName, lastName, email, userId };
+
+    // If a new password is provided, hash it before saving
+    if (password) {
+      const salt = await bcrypt.genSalt(12);  // You can adjust the salt rounds
+      updateData.password = await bcrypt.hash(password, salt);
+    }
+
+    const user = await User.findOneAndUpdate({ _id: id, company: req.companyId }, updateData, { new: true });
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
