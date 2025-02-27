@@ -10,7 +10,6 @@ import Header from "../components/Header";
 import Modal from "../components/Modal";
 import Sidebar from "../components/Sidebar";
 import Spinner from "../components/Spinner";
-import RecentAccessDoors from "../components/RecentAccessDoors";
 
 const AdminProfile = () => {
   const { id } = useParams();
@@ -29,7 +28,6 @@ const AdminProfile = () => {
   const [companies, setCompanies] = useState([]);
   const [doors, setDoors] = useState([]);
   const [users, setUsers] = useState([]);
-  const [accessRecords, setAccessRecords] = useState([]);
 
 
   useEffect(() => {
@@ -101,22 +99,8 @@ const AdminProfile = () => {
         console.error("Error fetching users:", err);
       }
     };
-    const fetchRecentAccess = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        const response = await axios.get(`/api/admin/admin-users/${id}/recentaccess`, {
-          headers: { Authorization: `Bearer ${token}` },
-          withCredentials: true,
-        });
-        console.log("Recent access records:", response.data);
-        setAccessRecords(response.data);
-      } catch (error) {
-        console.error("Error fetching recent access records:", error);
-        setError(error.message);
-      }
-    };
 
-    fetchRecentAccess();
+    
     fetchAdmin();
     fetchCompanies();
     fetchDoors();
@@ -242,8 +226,7 @@ const AdminProfile = () => {
           {/* Doors Table */}
           <AdminDoorsList doors={doors} />
 
-          {/* Recent Access Doors Section */}
-          <RecentAccessDoors accessRecords={accessRecords} />
+
           
          {/* Edit Admin Modal */}
           <Modal isVisible={isEditModalOpen} onClose={handleCloseEditModal}>

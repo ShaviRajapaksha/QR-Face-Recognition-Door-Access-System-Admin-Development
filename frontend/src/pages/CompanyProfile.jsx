@@ -10,6 +10,7 @@ import Header from "../components/Header";
 import Modal from "../components/Modal";
 import Sidebar from "../components/Sidebar";
 import Spinner from "../components/Spinner";
+import RecentAccessDoors from "../components/RecentAccessDoors";
 
 const CompanyProfile = () => {
   const { id } = useParams();
@@ -31,6 +32,7 @@ const CompanyProfile = () => {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [accessRecords, setAccessRecords] = useState([]);
 
   useEffect(() => {
     const fetchCompany = async () => {
@@ -55,6 +57,22 @@ const CompanyProfile = () => {
       }
     };
 
+    const fetchRecentAccess = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const response = await axios.get(`/api/admin/admin-users/${id}/recentaccess`, {
+          headers: { Authorization: `Bearer ${token}` },
+          withCredentials: true,
+        });
+        console.log("Recent access records:", response.data);
+        setAccessRecords(response.data);
+      } catch (error) {
+        console.error("Error fetching recent access records:", error);
+        setError(error.message);
+      }
+    };
+
+    fetchRecentAccess();
     fetchCompany();
   }, [id]);
 
@@ -308,6 +326,8 @@ const CompanyProfile = () => {
               </tbody>
             </table>
           </div>
+          {/* Recent Access Doors Section */}
+          <RecentAccessDoors accessRecords={accessRecords} />
 
           {/* Edit Company Modal */}
           <Modal isVisible={isEditModalOpen} onClose={handleCloseEditModal}>

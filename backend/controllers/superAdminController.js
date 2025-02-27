@@ -115,32 +115,22 @@ const getDoorsByAdmin = async (req, res) => {
 
 const getDoorsHistoryByAdmin = async (req, res) => {
   try {
-    console.log('Fetching recent access doors for admin:', req.params.adminId);
+    console.log('Fetching recent access doors'); // Log the action
 
-    // Find any door associated with the given admin to get the company ID
-    const door = await Door.findOne({ admin: req.params.adminId }).select('company');
-
-    if (!door) {
-      return res.status(404).json({ error: 'No doors found for this admin' });
-    }
-
-    const companyId = door.company;
-    console.log('Company ID found:', companyId);
-
-    // Find recent access records based on the company ID
-    const recentAccess = await History.find({ company: companyId })
+    // Find the recent access records for the admin's company and populate user details
+    const recentAccess = await History.find({ company: req.params.adminId })
       .sort({ entryTime: -1 })
       .limit(50)
-      .populate('user', 'firstName lastName'); // Populate user details
+      .populate('user', 'firstName lastName'); // Populate user with first name and last name
 
-    if (!recentAccess.length) {
+    if (!recentAccess) {
       return res.status(404).json({ error: 'No recent access records found' });
     }
 
-    console.log('Fetched recent access doors:', recentAccess);
+    console.log('Fetched recent access doors:', recentAccess); // Log the fetched records
     res.status(200).json(recentAccess);
   } catch (error) {
-    console.error('Error fetching recent access doors:', error);
+    console.log(error);
     res.status(500).json({ error: 'Error fetching recent access doors' });
   }
 };
