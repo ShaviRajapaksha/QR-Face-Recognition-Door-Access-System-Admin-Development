@@ -349,8 +349,7 @@ const UserProfile = () => {
               {/* User Profile and Details */}
               <div className="flex items-center">
                 <img
-                  src={user.profilePicture || avatar}
-                  alt="User Avatar"
+                  src={avatar}
                   className="w-32 h-32 object-cover rounded-full"
                 />
                 <div className="ml-4">
