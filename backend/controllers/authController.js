@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const AdminUser = require('../models/AdminUser');
 const Door = require('../models/Door');
 const History = require('../models/History');
 const PermissionRequest = require('../models/PermissionRequest');
@@ -168,15 +169,30 @@ const checkUserIdUnique = async (req, res) => {
 const checkEmailUniqueForUpdate = async (req, res) => {
   const { email, userId } = req.query;
   try {
+    console.log(`Checking email: ${email} for userId: ${userId}`);
+
+    // Check in User model
     const user = await User.findOne({ email });
     if (user && user.userId !== userId) {
+      console.log(`Email ${email} already exists for another user`);
       return res.status(200).json({ isUnique: false });
     }
+
+    // Check in AdminUser model
+    const adminUser = await AdminUser.findOne({ email });
+    if (adminUser && adminUser._id.toString() !== userId) {
+      console.log(`Email ${email} already exists for another admin`);
+      return res.status(200).json({ isUnique: false });
+    }
+
+    console.log(`Email ${email} is unique`);
     res.status(200).json({ isUnique: true });
   } catch (error) {
-    res.status(500).json({ message: 'Server error' });
+    console.error('Error checking email uniqueness:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
+
 
 // Get all users
 const getAllUsers = async (req, res) => {

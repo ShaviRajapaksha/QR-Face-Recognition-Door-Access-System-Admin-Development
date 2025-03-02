@@ -17,6 +17,8 @@ const AdminList = () => {
   const [success, setSuccess] = useState('');
   const [isModalVisible, setIsModalVisible] = useState(false);
   const navigate = useNavigate();
+  const [isEmailUnique, setIsEmailUnique] = useState(null);
+  const [emailError, setEmailError] = useState('');
 
   const itemsPerPage = 8;
   const [currentPage, setCurrentPage] = useState(0);
@@ -124,6 +126,43 @@ const AdminList = () => {
   useEffect(() => {
     fetchAdminUsers();
   }, []);
+
+  const handleEmailChange = async (e) => {
+    const { value } = e.target;
+    setEmail(value);
+
+    try {
+      const token = localStorage.getItem('token');
+      
+      // Ensure the token exists before making the request
+      if (!token) {
+        throw new Error('Authentication token is missing');
+      }
+  
+      const response = await axios.get(`/api/users/check-email-update?email=${value}&userId=${formData.userId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+  
+      // If response is successful and email is not in use
+      if (value.includes('@')) {
+        setIsEmailUnique(true);
+        setEmailError('');
+        if (!response.data.isUnique) {
+          setIsEmailUnique(false);
+          setEmailError('Email is already taken');
+        }
+      } else {
+        setIsEmailUnique(false);
+        setEmailError('Please enter a valid email address');
+      }
+    } catch (err) {
+      console.error('Error checking email uniqueness:', err);
+      setIsEmailUnique(false);
+      setEmailError('An error occurred while checking the email');
+    }
+  };
 
   return (
     <div className="p-4 border dark:border-none rounded-lg shadow-sm bg-white dark:bg-slate-600">
@@ -257,15 +296,31 @@ const AdminList = () => {
               required
             />
           </div>
-          <div>
+          <div className="mb-4 relative">
             <label className="block text-slate-700 dark:text-slate-200">Email</label>
             <input
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
+              onChange={handleEmailChange}
+              className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400 ${
+              emailError ? 'border-red-500' : ''
+              }`}
               required
             />
+            {isEmailUnique !== null && (
+              <span className="absolute right-3 top-10 transform -translate-y-1/2 text-lg">
+                {isEmailUnique ? (
+                  <FaCheckCircle className="text-green-500" />
+                ) : (
+                  <FaTimesCircle className="text-red-500" />
+                )}
+              </span>
+            )}
+            {emailError && (
+              <p className="text-red-500 mt-1 flex items-center">
+                <BiError className="mr-1" /> {emailError}
+              </p>
+            )}
           </div>
           <div>
             <label className="block text-slate-700 dark:text-slate-200">Password</label>

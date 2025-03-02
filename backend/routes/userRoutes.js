@@ -13,7 +13,7 @@ router.get('/check-email', authMiddleware, roleMiddleware(['Admin']), checkEmail
 router.get('/check-userId', authMiddleware, roleMiddleware(['Admin']), checkUserIdUnique);
 
 // Check email uniqueness for update
-router.get('/check-email-update', authMiddleware, roleMiddleware(['Admin']), checkEmailUniqueForUpdate);
+router.get('/check-email-update', authMiddleware, roleMiddleware(['SuperAdmin', 'Admin']), checkEmailUniqueForUpdate);
 
 // Get all users
 router.get('/', authMiddleware, roleMiddleware(['SuperAdmin', 'Admin']), getAllUsers);
