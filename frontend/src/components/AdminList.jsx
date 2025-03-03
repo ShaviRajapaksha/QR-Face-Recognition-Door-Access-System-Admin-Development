@@ -4,6 +4,9 @@ import { useNavigate } from "react-router-dom";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import Modal from '../components/Modal';
+import { BiError } from 'react-icons/bi';
+import { FaCheckCircle } from 'react-icons/fa';
+import { FaTimesCircle } from 'react-icons/fa';
 
 const AdminList = () => {
   const [adminUsers, setAdminUsers] = useState([]);
@@ -136,10 +139,11 @@ const AdminList = () => {
       
       // Ensure the token exists before making the request
       if (!token) {
+        console.log("Token is missing");
         throw new Error('Authentication token is missing');
       }
   
-      const response = await axios.get(`/api/users/check-email-update?email=${value}&userId=${formData.userId}`, {
+      const response = await axios.get(`/api/users/check-email?email=${value}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -160,7 +164,11 @@ const AdminList = () => {
     } catch (err) {
       console.error('Error checking email uniqueness:', err);
       setIsEmailUnique(false);
-      setEmailError('An error occurred while checking the email');
+      if (error.response && error.response.status === 403) {
+        setEmailError('You do not have permission to check email uniqueness.');
+      } else {
+        setEmailError('An error occurred while checking the email.');
+      }
     }
   };
 

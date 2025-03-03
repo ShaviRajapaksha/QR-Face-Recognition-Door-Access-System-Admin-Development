@@ -94,8 +94,17 @@ const UserList = () => {
           },
           withCredentials: true,
         });
-        setEmailUnique(response.data.isUnique);
-        setEmailError(response.data.isUnique ? '' : 'Email already taken');
+        if (value.includes('@')) {
+          setEmailUnique(true);
+          setEmailError('');
+          if (!response.data.isUnique) {
+            setEmailUnique(false);
+            setEmailError('Email is already taken');
+          }
+        } else {
+          setEmailUnique(false);
+          setEmailError('Please enter a valid email address');
+        }
       } catch (error) {
         console.error('Error checking email uniqueness', error);
         toast.error('Error checking email uniqueness');
@@ -312,7 +321,11 @@ const UserList = () => {
             />
             {emailUnique !== null && (
               <span className="absolute right-3 top-10 transform -translate-y-1/2 text-lg">
-                {emailUnique ? <FaCheckCircle className="text-green-500" /> : <FaTimesCircle className="text-red-500" />}
+                {emailUnique ? (
+                  <FaCheckCircle className="text-green-500" />
+                ) : (
+                  <FaTimesCircle className="text-red-500" />
+                )}
               </span>
             )}
             {emailError && (

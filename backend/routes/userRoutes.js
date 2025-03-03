@@ -7,7 +7,7 @@ const router = express.Router();
 router.post('/register', authMiddleware, roleMiddleware(['Admin']), registerUser);
 
 // Check email uniqueness
-router.get('/check-email', authMiddleware, roleMiddleware(['Admin']), checkEmailUnique);
+router.get('/check-email', authMiddleware, roleMiddleware(['SuperAdmin', 'Admin']), checkEmailUnique);
 
 // Check userId uniqueness
 router.get('/check-userId', authMiddleware, roleMiddleware(['Admin']), checkUserIdUnique);

@@ -142,10 +142,18 @@ const registerUser = async (req, res) => {
 const checkEmailUnique = async (req, res) => {
   const { email } = req.query;
   try {
+    // Check in User model
     const user = await User.findOne({ email });
     if (user) {
       return res.status(200).json({ isUnique: false });
     }
+
+    // Check in AdminUser model
+    const adminUser = await AdminUser.findOne({ email });
+    if (adminUser) {
+      return res.status(200).json({ isUnique: false });
+    }
+
     res.status(200).json({ isUnique: true });
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
