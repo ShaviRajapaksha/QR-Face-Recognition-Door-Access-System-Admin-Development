@@ -1,6 +1,6 @@
 const express = require('express');
 const { loginAdminUser, getCurrentAdminUser, updateCurrentAdminUser, changePassword, getAllAdminUsers, getAdminUserById, updateAdminUserById, deleteAdminUserById } = require('../controllers/adminAuthController');
-const { createCompany, createAdminUser,getDoorsByAdmin,getUsersByAdmin  } = require('../controllers/superAdminController');
+const { createCompany, createAdminUser,getDoorsByAdmin,getUsersByAdmin, getDoorsHistoryByAdmin  } = require('../controllers/superAdminController');
 const { getCompaniesWithAdmins, getCompanies, getCompanyById, updateCompany, deleteCompany, addLocation, deleteLocation, checkCompanyNameAndAddressUnique, toggleCompanyStatus } = require('../controllers/companyController');
 const { authMiddleware, roleMiddleware } = require('../middleware/authMiddleware');
 const router = express.Router();
@@ -22,6 +22,9 @@ router.get('/admin-users/:adminId/users', authMiddleware, roleMiddleware(['Super
 
 // Fetch doors created by admin
 router.get('/admin-users/:adminId/doors', authMiddleware, roleMiddleware(['SuperAdmin']), getDoorsByAdmin);
+
+//fetch
+router.get('/admin-users/:adminId/recentaccess', authMiddleware, roleMiddleware(['SuperAdmin']), getDoorsHistoryByAdmin);
 
 // Update an admin user by ID
 router.put('/admin-users/:id', authMiddleware, updateAdminUserById);

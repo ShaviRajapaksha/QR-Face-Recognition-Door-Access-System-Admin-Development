@@ -108,6 +108,7 @@ const AdminProfile = () => {
       }
     };
 
+    
     fetchAdmin();
     fetchCompanies();
     fetchDoors();
@@ -249,8 +250,8 @@ const AdminProfile = () => {
                     <strong>Address:</strong> {admin.company ? admin.company.address : "N/A"}
                   </p>
                 </div>
-              </div>
 
+              </div>
               {/* Action Buttons */}
               <div className="flex flex-col gap-2">
                 <button
@@ -277,6 +278,8 @@ const AdminProfile = () => {
           {/* Doors Table */}
           <AdminDoorsList doors={doors} />
 
+
+          
          {/* Edit Admin Modal */}
           <Modal isVisible={isEditModalOpen} onClose={handleCloseEditModal}>
             <h2 className="text-xl text-slate-700 dark:text-slate-200 font-bold mb-4">
