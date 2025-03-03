@@ -110,6 +110,94 @@ const CompanyList = () => {
     navigate(`/companies/${id}`);
   };
 
+  /*const StatusToggle = ({ company, handleToggleStatus }) => {
+    const handleToggleClick = (e) => {
+      e.stopPropagation(); // Prevent the parent div click handler from being triggered
+      handleToggleStatus(company._id); // Call the status toggle function
+    };
+  
+    return (
+      <div className="flex items-center mt-4">
+        <label className="relative inline-block w-14 h-8 mr-4 align-middle select-none">
+          <input
+            type="checkbox"
+            checked={company.status === 'active'}
+            onChange={handleToggleClick}
+            className="sr-only peer"
+          />
+          <span
+            className={`block w-14 h-8 rounded-full transition-all duration-300 ease-in-out ${
+              company.status === 'active' ? 'bg-green-500' : 'bg-red-500'
+            } peer-checked:bg-green-500`} // Change background color on check
+          >
+            <span
+              className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full border-2 border-gray-300 transition-all duration-300 ease-in-out ${
+                company.status === 'active' ? 'translate-x-6' : ''
+              }`} // Move the circle to the right when active and keep it small
+            />
+          </span>
+        </label>
+        <span className="ml-2 text-sm font-semibold">
+          {company.status === 'active' ? (
+            <span className="text-green-500">Active</span>
+          ) : (
+            <span className="text-red-500">Inactive</span>
+          )}
+        </span>
+      </div>
+    );
+  }; */
+
+  const StatusToggle = ({ company, handleToggleStatus }) => {
+    return (
+      <div className="flex items-center mt-4">
+        <select
+          className="px-2 py-1 border dark:border-none dark:bg-slate-800 dark:text-slate-300 rounded"
+          value={company.status}
+          onChange={(e) => {
+            handleToggleStatus(company._id, e.target.value); // Call handleToggleStatus with new status
+          }}
+        >
+          <option disabled>Status</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </div>
+    );
+  };  
+  
+  // Toggle function to activate/deactivate a company
+  const handleToggleStatus = async (companyId) => {
+    try {
+      const token = localStorage.getItem('token'); // Retrieve token from localStorage
+
+      const response = await fetch(`/api/admin/companies/toggle-status/${companyId}`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${token}`, // Send token in the headers for authorization
+          'Content-Type': 'application/json', // Content type is JSON
+        },
+      });
+
+      const data = await response.json(); // Parse JSON from the response
+
+      if (response.ok) {
+        console.log('Status updated:', data);
+
+        // Assuming companies state is an array, update the status of the toggled company
+        const updatedCompanies = companies.map((company) =>
+          company._id === companyId ? { ...company, status: data.company.status } : company
+        );
+
+        setCompanies(updatedCompanies); // Update the companies state with the new status
+      } else {
+        console.error('Error:', data.message); // Log error message if response is not OK
+      }
+    } catch (error) {
+      console.error('Error:', error); // Catch any errors from the fetch or other async code
+    }
+  };
+
   const currentCompanies = filteredCompanies.slice(
     currentPage * companiesPerPage,
     (currentPage + 1) * companiesPerPage
@@ -154,11 +242,33 @@ const CompanyList = () => {
           {currentCompanies.map((company) => (
             <div
               key={company._id}
-              className="p-6 rounded-lg shadow-md bg-slate-100 dark:bg-slate-700 cursor-pointer hover:dark:bg-slate-800 hover:bg-slate-300"
-              onClick={() => handleTileClick(company._id)}
+              className={`p-4 border dark:border-none rounded-lg shadow-sm ${
+                company.status === "active" ? "bg-slate-50 dark:bg-slate-700" : "bg-red-50 dark:bg-red-950 dark:bg-opacity-30"
+              }`}
+              onClick={(e) => {
+                // Only navigate if the click isn't on the toggle area
+                if (!e.target.closest("select")) {
+                  handleTileClick(company._id);
+                }
+              }}
             >
+            <div className="flex py-1 justify-between items-center text-slate-700 dark:text-gray-200 mb-2">
+              <div>
               <h3 className="text-xl font-semibold text-gray-900 dark:text-slate-100">{company.name}</h3>
               <p className="text-gray-600 dark:text-gray-400">{company.address}</p>
+              </div>
+              <span
+                className={`px-2 py-1 rounded text-sm ${
+                  company.status === 'active'
+                    ? 'bg-green-700 text-green-100 dark:bg-green-600 dark:text-green-100'
+                    : 'bg-red-600 bg-opacity-80 text-red-100 dark:bg-red-600 dark:text-red-100'
+                }`}
+              >
+                {company.status === 'active' ? 'Active' : 'Inactive'}
+              </span>
+
+            </div>
+              {StatusToggle({ company, handleToggleStatus })}
             </div>
           ))}
         </div>
@@ -170,6 +280,7 @@ const CompanyList = () => {
                 <th className="p-4">Name</th>
                 <th className="p-4">Address</th>
                 <th className="p-4">Admins</th>
+                <th className="p-4">Status</th>
               </tr>
             </thead>
             <tbody>
@@ -177,7 +288,12 @@ const CompanyList = () => {
                 <tr
                   key={company._id}
                   className="hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
-                  onClick={() => handleTileClick(company._id)}
+                  onClick={(e) => {
+                    // Only navigate if the click isn't on the toggle area
+                    if (!e.target.closest("select")) {
+                      handleTileClick(company._id);
+                    }
+                  }}
                 >
                   <td className="p-3 border-t border-gray-200 dark:border-slate-500">
                     <p className="text-sm font-medium">{company.name}</p>
@@ -194,13 +310,15 @@ const CompanyList = () => {
                       ))}
                     </ul>
                   </td>
+                  <td className="p-3 border-t border-gray-200 dark:border-slate-500">
+                  {StatusToggle({ company, handleToggleStatus })}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-
       <div className="flex justify-between items-center mt-4">
         <button
           onClick={handlePrev}

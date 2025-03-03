@@ -3,6 +3,58 @@ const Door = require('../models/Door');
 const History = require('../models/History');
 const PermissionRequest = require('../models/PermissionRequest');
 const { hashPassword } = require('../helper/auth');
+const nodemailer = require('nodemailer');
+const fs = require('fs');
+const path = require('path');
+const bcrypt = require('bcrypt');
+
+// Configure email transporter
+const transporter = nodemailer.createTransport({
+  host: process.env.EMAIL_HOST,
+  port: process.env.EMAIL_PORT,
+  secure: false, // true for 465, false for other ports
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASSWORD
+  },
+  tls: {
+    rejectUnauthorized: false
+  }
+});
+
+const sendRegistrationEmail = async (email, password) => {
+  try {
+    const pdfPath = path.join(__dirname, '../resources/User-Guide-SecurePassAI.pdf');
+    const pdfAttachment = fs.readFileSync(pdfPath);
+
+    const mailOptions = {
+      from: `SLT mobitel <${process.env.EMAIL_USER}>`,
+      to: email,
+      subject: 'Registration Successful',
+      html: `
+        <div style="font-family: Arial, sans-serif; padding: 20px;">
+          <h2 style="color: #2563eb;">Welcome to Our System</h2>
+          <div style="background: #f3f4f6; padding: 20px; border-radius: 8px;">
+            <p>Your account has been successfully created!</p>
+            <p><strong>Email:</strong> ${email}</p>
+            <p><strong>Password:</strong> ${password}</p>
+            <p style="color: #ef4444;">Please keep your credentials secure and do not share them with anyone.</p>
+          </div>
+          <p style="margin-top: 20px;">Find attached our welcome documentation.</p>
+        </div>
+      `,
+      attachments: [{
+        filename: 'User-Guide-SecurePassAI.pdf',
+        content: pdfAttachment
+      }]
+    };
+
+    await transporter.sendMail(mailOptions);
+  } catch (error) {
+    console.error('Error sending registration email:', error);
+    throw error;
+  }
+};
 
 // Register User
 const registerUser = async (req, res) => {
@@ -51,18 +103,39 @@ const registerUser = async (req, res) => {
       password: hashedPassword,
       userId,
       profilePicture,
-      company: req.companyId, // Attach company ID to the new user
-      admin : req.adminUserId // Attach admin ID to the new user
+      company: req.companyId,
+      admin: req.adminUserId,
     });
 
-    console.log('User created:', user); // Log the created user
-    return res.json(user);
-  } catch (error) {
-    console.log(error);
-    res.status(500).json({ error: 'Error registering user' });
+    // ✅ Immediate response to the frontend
+    res.status(201).json({
+      _id: user._id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      userId: user.userId,
+      profilePicture: user.profilePicture,
+    });
+
+    // ✅ Send email asynchronously using setImmediate()
+    setImmediate(async () => {
+      try {
+        await sendRegistrationEmail(email, password);
+        console.log("Email sent successfully to:", email);
+      } catch (emailError) {
+        console.error("Email sending failed:", emailError);
+      }
+    });
+    console.log("User created:", user);
+
+  }catch (error) {
+    console.error('Registration error:', error);
+    res.status(500).json({ 
+      error: 'Error registering user',
+      details: error.message 
+    });
   }
 };
-
 
 // Check email uniqueness
 const checkEmailUnique = async (req, res) => {
@@ -109,7 +182,6 @@ const checkEmailUniqueForUpdate = async (req, res) => {
 const getAllUsers = async (req, res) => {
   try {
     const users = await User.find({ company: req.companyId }); // Filter by company ID
-    console.log('Fetched users:', users); // Log the fetched users
     res.status(200).json(users);
   } catch (error) {
     console.log(error);
@@ -136,7 +208,6 @@ const getUserById = async (req, res) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    console.log('Fetched user:', user); // Log the fetched user
     res.status(200).json(user);
   } catch (error) {
     console.log(error);
@@ -186,7 +257,7 @@ const removeDoorAccess = async (req, res) => {
 const updateUserById = async (req, res) => {
   try {
     const { id } = req.params;
-    const { firstName, lastName, email, userId } = req.body;
+    const { firstName, lastName, email, userId, password } = req.body;
     console.log('Updating user with id:', id); // Log the id
 
     // Check userId uniqueness
@@ -195,7 +266,16 @@ const updateUserById = async (req, res) => {
       return res.status(400).json({ error: 'User ID is already taken' });
     }
 
-    const user = await User.findOneAndUpdate({ _id: id, company: req.companyId }, { firstName, lastName, email, userId }, { new: true });
+    // Prepare the updated user data
+    const updateData = { firstName, lastName, email, userId };
+
+    // If a new password is provided, hash it before saving
+    if (password) {
+      const salt = await bcrypt.genSalt(12);  // You can adjust the salt rounds
+      updateData.password = await bcrypt.hash(password, salt);
+    }
+
+    const user = await User.findOneAndUpdate({ _id: id, company: req.companyId }, updateData, { new: true });
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }

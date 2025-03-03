@@ -54,7 +54,6 @@ const updateCompany = async (req, res) => {
   }
 };
 
-
 // Check if company name and address combination is unique
 const checkCompanyNameAndAddressUnique = async (req, res) => {
   const { name, address, companyId } = req.query;
@@ -134,4 +133,36 @@ const deleteLocation = async (req, res) => {
   }
 };
 
-module.exports = { getCompaniesWithAdmins, getCompanies, getCompanyById, updateCompany, deleteCompany, checkCompanyNameAndAddressUnique, addLocation, deleteLocation};
+// Toggle company status
+const toggleCompanyStatus = async (req, res) => {
+  const { companyId } = req.params;
+
+  try {
+    // Find the company by its ID
+    const company = await Company.findById(companyId);
+    if (!company) {
+      return res.status(404).json({ message: 'Company not found' });
+    }
+
+    // Toggle the status between 'active' and 'inactive'
+    company.status = company.status === 'active' ? 'inactive' : 'active';
+
+    // Save the company with the updated status
+    await company.save();
+
+    // Return the updated company status
+    res.status(200).json({
+      message: `Company status updated to ${company.status}`,
+      company: {
+        _id: company._id,
+        name: company.name,
+        status: company.status,
+      },
+    });
+  } catch (error) {
+    console.error('Error toggling company status:', error);
+    res.status(500).json({ message: 'Error toggling company status', error: error.message });
+  }
+};
+
+module.exports = { getCompaniesWithAdmins, getCompanies, getCompanyById, updateCompany, deleteCompany, checkCompanyNameAndAddressUnique, addLocation, deleteLocation, toggleCompanyStatus};

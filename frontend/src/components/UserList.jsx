@@ -42,13 +42,17 @@ const UserList = () => {
           },
           withCredentials: true,
         });
-        if (Array.isArray(response.data)) {
-          setUsers(response.data);
-          setFilteredUsers(response.data);
-        } else {
-          throw new Error('API response is not an array');
-        }
-        setLoading(false);
+        console.log("users",response)
+
+        // Sort users by createdAt descending
+      const sortedUsers = [...response.data].sort(
+        (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+      );
+      
+      setUsers(sortedUsers);
+      setFilteredUsers(sortedUsers);
+      setLoading(false);
+
       } catch (err) {
         setError(err.message);
         setLoading(false);
@@ -118,6 +122,7 @@ const UserList = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      // First API call: Create user
       const token = localStorage.getItem('token');
       await axios.post('/api/users/register', newUser, {
         headers: {
@@ -140,9 +145,15 @@ const UserList = () => {
         },
         withCredentials: true,
       });
-      setUsers(response.data);
-      setFilteredUsers(response.data);
-      toast.success('User created successfully');
+          // Sort users by createdAt descending
+    const sortedUsers = [...response.data].sort(
+      (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+    );
+
+    setUsers(sortedUsers);
+    setFilteredUsers(sortedUsers);
+    toast.success('User created successfully');
+    
     } catch (err) {
       console.error(err);
       toast.error('Error creating user');
