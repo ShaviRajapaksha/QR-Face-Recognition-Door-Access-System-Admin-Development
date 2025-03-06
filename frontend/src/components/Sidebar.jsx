@@ -6,6 +6,7 @@ import {
   FaSignOutAlt,
   FaUser,
   FaUserFriends,
+  FaPlug
 } from "react-icons/fa";
 import { NavLink, useNavigate } from "react-router-dom";
 import logo from "../assets/logo.png";
@@ -117,6 +118,18 @@ const Sidebar = () => {
                   }
                 >
                   <FaUser /> Admins
+                </NavLink>
+              </li>
+              <li>
+                <NavLink
+                  to="/request"
+                  className={({ isActive }) =>
+                    isActive
+                      ? " text-blue-600 flex items-center gap-4 dark:text-blue-400"
+                  : "text-gray-600 flex items-center gap-2 dark:text-slate-400"
+                  }
+                >
+                  <FaPlug /> Requests
                 </NavLink>
               </li>
             </>
