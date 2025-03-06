@@ -3,6 +3,7 @@ const { loginAdminUser, getCurrentAdminUser, updateCurrentAdminUser, changePassw
 const { createCompany, createAdminUser,getDoorsByAdmin,getUsersByAdmin, getDoorsHistoryByAdmin  } = require('../controllers/superAdminController');
 const { getCompaniesWithAdmins, getCompanies, getCompanyById, updateCompany, deleteCompany, addLocation, deleteLocation, checkCompanyNameAndAddressUnique, toggleCompanyStatus } = require('../controllers/companyController');
 const { authMiddleware, roleMiddleware } = require('../middleware/authMiddleware');
+const { toggleCompanyRequestStatus } = require('../controllers/companyRequestController');
 const router = express.Router();
 
 // Login an admin user
@@ -70,5 +71,8 @@ router.post('/create-admin', authMiddleware, roleMiddleware(['SuperAdmin']), cre
 
 // Add a route to toggle company status (active/inactive)
 router.patch('/companies/toggle-status/:companyId', authMiddleware, roleMiddleware(['SuperAdmin']), toggleCompanyStatus);
+
+// change status in company request
+router.patch('/company-request/:id/status', authMiddleware, roleMiddleware(['SuperAdmin']), toggleCompanyRequestStatus);
 
 module.exports = router;
