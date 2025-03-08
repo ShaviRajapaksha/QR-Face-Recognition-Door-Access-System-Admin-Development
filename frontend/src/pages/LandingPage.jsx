@@ -1,0 +1,200 @@
+// App.jsx
+import { useState } from 'react';
+import { HashLink as Link } from 'react-router-hash-link';
+import { BrowserRouter as Router } from 'react-router-dom';
+import { LockClosedIcon, FingerPrintIcon, UserGroupIcon, ChartBarIcon, DevicePhoneMobileIcon } from '@heroicons/react/24/outline';
+
+export default function App() {
+  const [formData, setFormData] = useState({
+    name: '',
+    company: '',
+    email: '',
+    phone: '',
+    companySize: '',
+    requestDemo: false
+  });
+
+  const features = [
+    { icon: FingerPrintIcon, title: "Facial Recognition", desc: "Biometric authentication for secure entry" },
+    { icon: UserGroupIcon, title: "Role-Based Access", desc: "Multi-level admin controls" },
+    { icon: LockClosedIcon, title: "Automated Permissions", desc: "Schedule access by time/location" },
+    { icon: ChartBarIcon, title: "Audit Logs", desc: "Real-time entry/exit tracking" },
+    { icon: DevicePhoneMobileIcon, title: "Mobile App", desc: "Manage access remotely" }
+  ];
+
+  const testimonials = [
+    { text: "Reduced our security costs by 40%", author: "Tech Corp CIO" },
+    { text: "Most reliable access system we've used", author: "SecureCo CTO" }
+  ];
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    // Add your form submission logic here
+    console.log(formData);
+    alert('Request submitted successfully!');
+  };
+
+  return (
+      <div className="min-h-screen bg-gray-50">
+        {/* Header */}
+        <nav className="bg-white shadow-sm sticky top-0 z-50">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex justify-between h-16 items-center">
+              <div className="flex-shrink-0 flex items-center">
+                <span className="text-2xl font-bold text-blue-600">SecureAccess Pro</span>
+              </div>
+              
+              <div className="hidden md:flex items-center space-x-8">
+                <Link to="#features" className="text-gray-700 hover:text-blue-600">Features</Link>
+                <Link to="#benefits" className="text-gray-700 hover:text-blue-600">Benefits</Link>
+                <Link to="#pricing" className="text-gray-700 hover:text-blue-600">Pricing</Link>
+                <button className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">
+                  Request Demo
+                </button>
+              </div>
+            </div>
+          </div>
+        </nav>
+
+        {/* Hero Section */}
+        <section className="bg-gradient-to-r from-blue-50 to-cyan-50 py-20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
+              Modernize Door Access with AI Security
+            </h1>
+            <p className="text-xl text-gray-600 mb-8 max-w-3xl mx-auto">
+              Automate building access with facial recognition and centralized control for enterprises
+            </p>
+            <div className="flex justify-center space-x-4">
+              <button className="bg-blue-600 text-white px-8 py-4 rounded-lg text-lg hover:bg-blue-700">
+                Start Free Trial
+              </button>
+              <button className="border-2 border-blue-600 text-blue-600 px-8 py-4 rounded-lg text-lg hover:bg-blue-50">
+                Watch Demo
+              </button>
+            </div>
+            <div className="mt-12 bg-white p-6 rounded-xl shadow-lg max-w-4xl mx-auto">
+              <img src="/dashboard-preview.png" alt="Dashboard Preview" className="rounded-lg" />
+            </div>
+          </div>
+        </section>
+
+        {/* Features Section */}
+        <section id="features" className="py-20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 className="text-3xl font-bold text-center mb-12">Enterprise-Grade Features</h2>
+            <div className="grid md:grid-cols-3 gap-8">
+              {features.map((feature, idx) => (
+                <div key={idx} className="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow">
+                  <feature.icon className="h-12 w-12 text-blue-600 mb-4" />
+                  <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
+                  <p className="text-gray-600">{feature.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Request Form Section */}
+        <section className="bg-blue-900 text-white py-20">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl font-bold mb-4">Get Started in 3 Minutes</h2>
+              <p className="text-blue-200">Set up your company's secure access system today</p>
+            </div>
+            
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="grid md:grid-cols-2 gap-6">
+                <input
+                  type="text"
+                  placeholder="Your Name"
+                  className="p-3 rounded-lg bg-blue-800 border border-blue-700"
+                  required
+                  onChange={(e) => setFormData({...formData, name: e.target.value})}
+                />
+                <input
+                  type="text"
+                  placeholder="Company Name"
+                  className="p-3 rounded-lg bg-blue-800 border border-blue-700"
+                  required
+                  onChange={(e) => setFormData({...formData, company: e.target.value})}
+                />
+                <input
+                  type="email"
+                  placeholder="Work Email"
+                  className="p-3 rounded-lg bg-blue-800 border border-blue-700"
+                  required
+                  onChange={(e) => setFormData({...formData, email: e.target.value})}
+                />
+                <input
+                  type="tel"
+                  placeholder="Phone Number"
+                  className="p-3 rounded-lg bg-blue-800 border border-blue-700"
+                  onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                />
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  className="rounded text-blue-600"
+                  onChange={(e) => setFormData({...formData, requestDemo: e.target.checked})}
+                />
+                <span>Request a personalized demo</span>
+              </div>
+              
+              <button
+                type="submit"
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-lg font-semibold transition-colors"
+              >
+                Request Access
+              </button>
+              
+              <p className="text-center text-blue-200 text-sm">
+                We comply with GDPR regulations. Your data is 100% secure.
+              </p>
+            </form>
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="bg-gray-900 text-gray-300 py-12">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid md:grid-cols-4 gap-8">
+              <div>
+                <h3 className="text-white font-semibold mb-4">SecureAccess Pro</h3>
+                <p className="text-sm">Enterprise door access automation platform</p>
+              </div>
+              <div>
+                <h4 className="text-white font-semibold mb-4">Product</h4>
+                <ul className="space-y-2 text-sm">
+                  <li><a href="#" className="hover:text-white">Features</a></li>
+                  <li><a href="#" className="hover:text-white">Security</a></li>
+                  <li><a href="#" className="hover:text-white">Pricing</a></li>
+                </ul>
+              </div>
+              <div>
+                <h4 className="text-white font-semibold mb-4">Company</h4>
+                <ul className="space-y-2 text-sm">
+                  <li><a href="#" className="hover:text-white">About</a></li>
+                  <li><a href="#" className="hover:text-white">Blog</a></li>
+                  <li><a href="#" className="hover:text-white">Careers</a></li>
+                </ul>
+              </div>
+              <div>
+                <h4 className="text-white font-semibold mb-4">Legal</h4>
+                <ul className="space-y-2 text-sm">
+                  <li><a href="#" className="hover:text-white">Privacy</a></li>
+                  <li><a href="#" className="hover:text-white">Terms</a></li>
+                  <li><a href="#" className="hover:text-white">GDPR</a></li>
+                </ul>
+              </div>
+            </div>
+            <div className="border-t border-gray-800 mt-12 pt-8 text-center text-sm">
+              © 2024 SecureAccess Pro. All rights reserved.
+            </div>
+          </div>
+        </footer>
+      </div>
+  );
+}

@@ -18,6 +18,7 @@ import QRGenerator from './pages/QRGenerator';
 import Settings from './pages/Settings';
 import UserProfile from './pages/UserProfile';
 import Users from './pages/Users';
+import LandingPage from './pages/LandingPage';
 import { clearAuthData, getToken, isTokenExpired } from './utils/auth';
 
 const App = () => {
@@ -32,6 +33,7 @@ const App = () => {
     <ThemeProvider>
       <Router>
         <Routes>
+          <Route path="/landing" element={<LandingPage />} />
           <Route path="/dashboard" element={isAuthenticated ? <Dashboard /> : <Navigate to="/login" />} />
           <Route path="/" element={isAuthenticated ? <Dashboard /> : <Navigate to="/login" />} />
           <Route path="/users" element={isAuthenticated ? <ProtectedRoute allowedRoles={['Admin']}><Users /></ProtectedRoute> : <Navigate to="/login" />} />
