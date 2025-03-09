@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { HashLink as Link } from 'react-router-hash-link';
 import { BrowserRouter as Router } from 'react-router-dom';
 import { LockClosedIcon, FingerPrintIcon, UserGroupIcon, ChartBarIcon, DevicePhoneMobileIcon } from '@heroicons/react/24/outline';
+import { toast, Toaster } from 'react-hot-toast';
 
 export default function App() {
   const [formData, setFormData] = useState({
@@ -13,6 +14,7 @@ export default function App() {
     companySize: '',
     requestDemo: false
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const features = [
     { icon: FingerPrintIcon, title: "Facial Recognition", desc: "Biometric authentication for secure entry" },
@@ -27,11 +29,39 @@ export default function App() {
     { text: "Most reliable access system we've used", author: "SecureCo CTO" }
   ];
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Add your form submission logic here
-    console.log(formData);
-    alert('Request submitted successfully!');
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch('api/guest/create-company-request', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData),
+      });
+
+      if (!response.ok) {
+        throw new Error('Submission failed');
+      }
+
+      // Clear form on success
+      setFormData({
+        name: '',
+        company: '',
+        email: '',
+        phone: '',
+        companySize: '',
+        requestDemo: false
+      });
+
+      toast.success('Success! You will receive an email shortly.');
+    } catch (error) {
+      toast.error('Submission failed. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -41,7 +71,7 @@ export default function App() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between h-16 items-center">
               <div className="flex-shrink-0 flex items-center">
-                <span className="text-2xl font-bold text-blue-600">SecureAccess Pro</span>
+                <span className="text-2xl font-bold text-blue-600">SecurePass</span>
               </div>
               
               <div className="hidden md:flex items-center space-x-8">
@@ -110,6 +140,7 @@ export default function App() {
                   placeholder="Your Name"
                   className="p-3 rounded-lg bg-blue-800 border border-blue-700"
                   required
+                  value={formData.name}
                   onChange={(e) => setFormData({...formData, name: e.target.value})}
                 />
                 <input
@@ -117,6 +148,7 @@ export default function App() {
                   placeholder="Company Name"
                   className="p-3 rounded-lg bg-blue-800 border border-blue-700"
                   required
+                  value={formData.company}
                   onChange={(e) => setFormData({...formData, company: e.target.value})}
                 />
                 <input
@@ -124,11 +156,13 @@ export default function App() {
                   placeholder="Work Email"
                   className="p-3 rounded-lg bg-blue-800 border border-blue-700"
                   required
+                  value={formData.email}
                   onChange={(e) => setFormData({...formData, email: e.target.value})}
                 />
                 <input
                   type="tel"
                   placeholder="Phone Number"
+                  value={formData.phone}
                   className="p-3 rounded-lg bg-blue-800 border border-blue-700"
                   onChange={(e) => setFormData({...formData, phone: e.target.value})}
                 />
@@ -145,8 +179,12 @@ export default function App() {
               
               <button
                 type="submit"
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-lg font-semibold transition-colors"
+                disabled={isSubmitting}
+                className={`w-full ${
+            isSubmitting ? 'bg-blue-400' : 'bg-blue-600 hover:bg-blue-700'
+          } text-white py-4 rounded-lg font-semibold transition-colors`}
               >
+                {isSubmitting ? 'Submitting...' : 'Request Access'}
                 Request Access
               </button>
               
