@@ -6,14 +6,14 @@ import { LockClosedIcon, FingerPrintIcon, UserGroupIcon, ChartBarIcon, DevicePho
 import { toast, Toaster } from 'react-hot-toast';
 
 export default function App() {
-  const [formData, setFormData] = useState({
-    name: '',
-    company: '',
-    email: '',
-    phone: '',
-    companySize: '',
-    requestDemo: false
-  });
+const [formData, setFormData] = useState({
+  company: '',
+  address: '',
+  admins: {
+    admin1: { firstName: '', lastName: '', email: '' },
+    admin2: { firstName: '', lastName: '', email: '' }
+  }
+});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const features = [
@@ -32,33 +32,54 @@ export default function App() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
-
+  
     try {
       const response = await fetch('api/guest/create-company-request', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          name: formData.company,
+          address: formData.address,
+          admins: [
+            formData.admins.admin1,
+            formData.admins.admin2
+          ]
+        }),
       });
-
+  
+      const data = await response.json(); // Add this line to parse the response
+  
       if (!response.ok) {
-        throw new Error('Submission failed');
+        throw new Error(data.error || 'Submission failed');
       }
-
+  
       // Clear form on success
       setFormData({
-        name: '',
         company: '',
-        email: '',
-        phone: '',
-        companySize: '',
-        requestDemo: false
+        address: '',
+        admins: {
+          admin1: { firstName: '', lastName: '', email: '' },
+          admin2: { firstName: '', lastName: '', email: '' }
+        }
       });
-
-      toast.success('Success! You will receive an email shortly.');
+  
+      // Success toast - now using the properly parsed data
+      toast.success(data.message || 'Company request created successfully!', {
+        duration: 4000,
+        position: 'top-center',
+        icon: '✅',
+      });
+  
     } catch (error) {
-      toast.error('Submission failed. Please try again.');
+      // Improved error handling
+      const errorMessage = error.message || 'Failed to submit request. Please try again.';
+      toast.error(errorMessage, {
+        duration: 4000,
+        position: 'top-center',
+        icon: '❌',
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -66,6 +87,7 @@ export default function App() {
 
   return (
       <div className="min-h-screen bg-gray-50">
+      <Toaster />
         {/* Header */}
         <nav className="bg-white shadow-sm sticky top-0 z-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -133,73 +155,176 @@ export default function App() {
 
         {/* Request Form Section */}
         <section className="bg-blue-900 text-white py-20">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold mb-4">Get Started in 3 Minutes</h2>
-              <p className="text-blue-200">Set up your company's secure access system today</p>
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold mb-4">Get Started in 3 Minutes</h2>
+            <p className="text-blue-200">Set up your company's secure access system today</p>
+          </div>
+          
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Company Information */}
+            <div className="grid md:grid-cols-2 gap-6">
+              <input
+                type="text"
+                placeholder="Company Name"
+                className="p-3 rounded-lg bg-blue-800 border border-blue-700"
+                required
+                value={formData.company}
+                onChange={(e) => setFormData({...formData, company: e.target.value})}
+              />
+              <input
+                type="text"
+                placeholder="Company Address"
+                className="p-3 rounded-lg bg-blue-800 border border-blue-700"
+                required
+                value={formData.address}
+                onChange={(e) => setFormData({...formData, address: e.target.value})}
+              />
             </div>
-            
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="grid md:grid-cols-2 gap-6">
+
+            {/* Admin 1 Details */}
+            <div className="bg-blue-800 p-6 rounded-xl">
+              <h3 className="text-lg font-semibold mb-4">Primary Admin Details</h3>
+              <div className="grid md:grid-cols-3 gap-4">
                 <input
                   type="text"
-                  placeholder="Your Name"
-                  className="p-3 rounded-lg bg-blue-800 border border-blue-700"
+                  placeholder="First Name"
+                  className="p-3 rounded-lg bg-blue-700 border border-blue-600"
                   required
-                  value={formData.name}
-                  onChange={(e) => setFormData({...formData, name: e.target.value})}
+                  value={formData.admins.admin1.firstName}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    admins: {
+                      ...formData.admins,
+                      admin1: {
+                        ...formData.admins.admin1,
+                        firstName: e.target.value
+                      }
+                    }
+                  })}
                 />
                 <input
                   type="text"
-                  placeholder="Company Name"
-                  className="p-3 rounded-lg bg-blue-800 border border-blue-700"
+                  placeholder="Last Name"
+                  className="p-3 rounded-lg bg-blue-700 border border-blue-600"
                   required
-                  value={formData.company}
-                  onChange={(e) => setFormData({...formData, company: e.target.value})}
+                  value={formData.admins.admin1.lastName}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    admins: {
+                      ...formData.admins,
+                      admin1: {
+                        ...formData.admins.admin1,
+                        lastName: e.target.value
+                      }
+                    }
+                  })}
                 />
                 <input
                   type="email"
-                  placeholder="Work Email"
-                  className="p-3 rounded-lg bg-blue-800 border border-blue-700"
+                  placeholder="Admin Email"
+                  className="p-3 rounded-lg bg-blue-700 border border-blue-600"
                   required
-                  value={formData.email}
-                  onChange={(e) => setFormData({...formData, email: e.target.value})}
-                />
-                <input
-                  type="tel"
-                  placeholder="Phone Number"
-                  value={formData.phone}
-                  className="p-3 rounded-lg bg-blue-800 border border-blue-700"
-                  onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                  value={formData.admins.admin1.email}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    admins: {
+                      ...formData.admins,
+                      admin1: {
+                        ...formData.admins.admin1,
+                        email: e.target.value
+                      }
+                    }
+                  })}
                 />
               </div>
-              
-              <div className="flex items-center space-x-2">
+            </div>
+
+            {/* Admin 2 Details */}
+            <div className="bg-blue-800 p-6 rounded-xl">
+              <h3 className="text-lg font-semibold mb-4">Secondary Admin Details</h3>
+              <div className="grid md:grid-cols-3 gap-4">
                 <input
-                  type="checkbox"
-                  className="rounded text-blue-600"
-                  onChange={(e) => setFormData({...formData, requestDemo: e.target.checked})}
+                  type="text"
+                  placeholder="First Name"
+                  className="p-3 rounded-lg bg-blue-700 border border-blue-600"
+                  required
+                  value={formData.admins.admin2.firstName}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    admins: {
+                      ...formData.admins,
+                      admin2: {
+                        ...formData.admins.admin2,
+                        firstName: e.target.value
+                      }
+                    }
+                  })}
                 />
-                <span>Request a personalized demo</span>
+                <input
+                  type="text"
+                  placeholder="Last Name"
+                  className="p-3 rounded-lg bg-blue-700 border border-blue-600"
+                  required
+                  value={formData.admins.admin2.lastName}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    admins: {
+                      ...formData.admins,
+                      admin2: {
+                        ...formData.admins.admin2,
+                        lastName: e.target.value
+                      }
+                    }
+                  })}
+                />
+                <input
+                  type="email"
+                  placeholder="Admin Email"
+                  className="p-3 rounded-lg bg-blue-700 border border-blue-600"
+                  required
+                  value={formData.admins.admin2.email}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    admins: {
+                      ...formData.admins,
+                      admin2: {
+                        ...formData.admins.admin2,
+                        email: e.target.value
+                      }
+                    }
+                  })}
+                />
               </div>
-              
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className={`w-full ${
-            isSubmitting ? 'bg-blue-400' : 'bg-blue-600 hover:bg-blue-700'
-          } text-white py-4 rounded-lg font-semibold transition-colors`}
-              >
-                {isSubmitting ? 'Submitting...' : 'Request Access'}
-                Request Access
-              </button>
-              
-              <p className="text-center text-blue-200 text-sm">
-                We comply with GDPR regulations. Your data is 100% secure.
-              </p>
-            </form>
-          </div>
-        </section>
+            </div>
+
+            {/* Demo Request Checkbox */}
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                className="rounded text-blue-600"
+                onChange={(e) => setFormData({...formData, requestDemo: e.target.checked})}
+              />
+              <span>Request a personalized demo</span>
+            </div>
+            
+            {/* Submit Button */}
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className={`w-full ${
+                isSubmitting ? 'bg-blue-400' : 'bg-blue-600 hover:bg-blue-700'
+              } text-white py-4 rounded-lg font-semibold transition-colors`}
+            >
+              {isSubmitting ? 'Submitting...' : 'Request Access'}
+            </button>
+            
+            <p className="text-center text-blue-200 text-sm">
+              We comply with GDPR regulations. Your data is 100% secure.
+            </p>
+          </form>
+        </div>
+      </section>
 
         {/* Footer */}
         <footer className="bg-gray-900 text-gray-300 py-12">
