@@ -4,21 +4,35 @@ import { HashLink as Link } from 'react-router-hash-link';
 import { BrowserRouter as Router } from 'react-router-dom';
 import { LockClosedIcon, FingerPrintIcon, UserGroupIcon, ChartBarIcon, DevicePhoneMobileIcon } from '@heroicons/react/24/outline';
 import { toast, Toaster } from 'react-hot-toast';
+import axios from 'axios';
 
 export default function App() {
-  const [formData, setFormData] = useState({
-    name: '',
-    company: '',
-    email: '',
-    phone: '',
-    companySize: '',
-    requestDemo: false,
-    admins: {
-      admin1: { firstName: '', lastName: '', email: '' },
-      admin2: { firstName: '', lastName: '', email: '' }
-    }
-  });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [companyName, setCompanyName] = useState('');
+  const [address, setAddress] = useState('');
+  const [admins, setAdmins] = useState([{ firstName: '', lastName: '', email: '' }]);
+
+  const handleChange = (e, index, field) => {
+    const value = e.target.value;
+
+    if (field === 'companyName') {
+      setCompanyName(value);
+    } else if (field === 'address') {
+      setAddress(value);
+    } else if (field === 'adminFirstName') {
+      const updatedAdmins = [...admins];
+      updatedAdmins[index].firstName = value;
+      setAdmins(updatedAdmins);
+    } else if (field === 'adminLastName') {
+      const updatedAdmins = [...admins];
+      updatedAdmins[index].lastName = value;
+      setAdmins(updatedAdmins);
+    } else if (field === 'adminEmail') {
+      const updatedAdmins = [...admins];
+      updatedAdmins[index].email = value;
+      setAdmins(updatedAdmins);
+    }
+  };
 
   const features = [
     { icon: FingerPrintIcon, title: "Face Recognition", desc: "Biometric authentication for secure entry" },
@@ -33,41 +47,40 @@ export default function App() {
     { text: "Most reliable access system we've used", author: "SecureCo CTO" }
   ];
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-
-    try {
-      const response = await fetch('api/guest/create-company-request', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        throw new Error('Submission failed');
-      }
-
-      // Clear form on success
-      setFormData({
-        name: '',
-        company: '',
-        email: '',
-        phone: '',
-        companySize: '',
-        requestDemo: false
-      });
-
-      toast.success('Success! You will receive an email shortly.');
-    } catch (error) {
-      toast.error('Submission failed. Please try again.');
-    } finally {
-      setIsSubmitting(false);
-    }
+  const handleAddAdmin = () => {
+    setAdmins([...admins, { firstName: '', lastName: '', email: '' }]);
   };
 
+  const validateAdmins = () => {
+    return admins.every(admin => admin.firstName && admin.lastName && admin.email);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+  
+    if (!validateAdmins()) {
+      alert("All admin fields must be filled out.");
+      return;
+    }
+  
+    const data = { name: companyName, address, admins };
+    console.log("Payload being sent to backend:", data);
+  
+    try {
+      const response = await axios.post('api/guest/create-company-request', data, {
+        headers: { 'Content-Type': 'application/json' }
+      });
+  
+      console.log('Response:', response.data);
+      alert(response.data.message || "Company created successfully!");
+    } catch (error) {
+      console.error('Error creating company:', error.response || error);
+      const errorMsg = error.response ? error.response.data.error || error.response.data.message : 'Something went wrong!';
+      alert(`Error: ${errorMsg}`);
+    }
+    setIsSubmitting(true);
+  };
+  
   return (
       <div className="min-h-screen bg-gray-50">
         {/* Header */}
@@ -148,159 +161,69 @@ export default function App() {
             <div className="grid md:grid-cols-2 gap-6">
               <input
                 type="text"
-                placeholder="Your Name"
-                className="p-3 rounded-lg bg-blue-800 border border-blue-700"
-                required
-                value={formData.name}
-                onChange={(e) => setFormData({...formData, name: e.target.value})}
-              />
-              <input
-                type="text"
+                id="companyName"
                 placeholder="Company Name"
                 className="p-3 rounded-lg bg-blue-800 border border-blue-700"
                 required
-                value={formData.company}
-                onChange={(e) => setFormData({...formData, company: e.target.value})}
+                value={companyName}
+                onChange={(e) => handleChange(e, 0, 'companyName')}
               />
               <input
-                type="email"
-                placeholder="Work Email"
+                type="text"
+                id="address"
+                placeholder="Company Address"
+                value={address}
+                onChange={(e) => handleChange(e, 0, 'address')}
                 className="p-3 rounded-lg bg-blue-800 border border-blue-700"
                 required
-                value={formData.email}
-                onChange={(e) => setFormData({...formData, email: e.target.value})}
-              />
-              <input
-                type="tel"
-                placeholder="Phone Number"
-                value={formData.phone}
-                className="p-3 rounded-lg bg-blue-800 border border-blue-700"
-                onChange={(e) => setFormData({...formData, phone: e.target.value})}
               />
             </div>
 
-            {/* Admin 1 Details */}
-            <div className="bg-blue-800 p-6 rounded-xl">
-              <h3 className="text-lg font-semibold mb-4">Primary Admin Details</h3>
-              <div className="grid md:grid-cols-3 gap-4">
-                <input
-                  type="text"
-                  placeholder="First Name"
-                  className="p-3 rounded-lg bg-blue-700 border border-blue-600"
-                  required
-                  value={formData.admins.admin1.firstName}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    admins: {
-                      ...formData.admins,
-                      admin1: {
-                        ...formData.admins.admin1,
-                        firstName: e.target.value
-                      }
-                    }
-                  })}
-                />
-                <input
-                  type="text"
-                  placeholder="Last Name"
-                  className="p-3 rounded-lg bg-blue-700 border border-blue-600"
-                  required
-                  value={formData.admins.admin1.lastName}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    admins: {
-                      ...formData.admins,
-                      admin1: {
-                        ...formData.admins.admin1,
-                        lastName: e.target.value
-                      }
-                    }
-                  })}
-                />
-                <input
-                  type="email"
-                  placeholder="Admin Email"
-                  className="p-3 rounded-lg bg-blue-700 border border-blue-600"
-                  required
-                  value={formData.admins.admin1.email}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    admins: {
-                      ...formData.admins,
-                      admin1: {
-                        ...formData.admins.admin1,
-                        email: e.target.value
-                      }
-                    }
-                  })}
-                />
+            {/* Admin Details */}
+            {admins.map((admin, index) => (
+              <div key={index} className="bg-blue-800 p-6 rounded-xl">
+                <h3 className="text-lg font-semibold mb-4">Admin {index + 1} Details</h3>
+                <div className="grid md:grid-cols-3 gap-4">
+                  <input
+                    type="text"
+                    placeholder="First Name"
+                    className="p-3 rounded-lg bg-blue-700 border border-blue-600"
+                    required
+                    value={admin.firstName}
+                    onChange={(e) => handleChange(e, index, 'adminFirstName')}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Last Name"
+                    className="p-3 rounded-lg bg-blue-700 border border-blue-600"
+                    required
+                    value={admin.lastName}
+                    onChange={(e) => handleChange(e, index, 'adminLastName')}
+                  />
+                  <input
+                    type="email"
+                    placeholder="Admin Email"
+                    className="p-3 rounded-lg bg-blue-700 border border-blue-600"
+                    required
+                    value={admin.email}
+                    onChange={(e) => handleChange(e, index, 'adminEmail')}
+                  />
+                </div>
               </div>
-            </div>
-
-            {/* Admin 2 Details */}
-            <div className="bg-blue-800 p-6 rounded-xl">
-              <h3 className="text-lg font-semibold mb-4">Secondary Admin Details</h3>
-              <div className="grid md:grid-cols-3 gap-4">
-                <input
-                  type="text"
-                  placeholder="First Name"
-                  className="p-3 rounded-lg bg-blue-700 border border-blue-600"
-                  required
-                  value={formData.admins.admin2.firstName}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    admins: {
-                      ...formData.admins,
-                      admin2: {
-                        ...formData.admins.admin2,
-                        firstName: e.target.value
-                      }
-                    }
-                  })}
-                />
-                <input
-                  type="text"
-                  placeholder="Last Name"
-                  className="p-3 rounded-lg bg-blue-700 border border-blue-600"
-                  required
-                  value={formData.admins.admin2.lastName}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    admins: {
-                      ...formData.admins,
-                      admin2: {
-                        ...formData.admins.admin2,
-                        lastName: e.target.value
-                      }
-                    }
-                  })}
-                />
-                <input
-                  type="email"
-                  placeholder="Admin Email"
-                  className="p-3 rounded-lg bg-blue-700 border border-blue-600"
-                  required
-                  value={formData.admins.admin2.email}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    admins: {
-                      ...formData.admins,
-                      admin2: {
-                        ...formData.admins.admin2,
-                        email: e.target.value
-                      }
-                    }
-                  })}
-                />
-              </div>
-            </div>
-
+            ))}
+            <button
+            type="button"
+            onClick={handleAddAdmin}
+            className="bg-blue-500 text-white p-2 rounded-md mt-4"
+          >
+            Add More Admins
+          </button>
             {/* Demo Request Checkbox */}
             <div className="flex items-center space-x-2">
               <input
                 type="checkbox"
                 className="rounded text-blue-600"
-                onChange={(e) => setFormData({...formData, requestDemo: e.target.checked})}
+                //onChange={(e) => setFormData({...formData, requestDemo: e.target.checked})}
               />
               <span>Request a personalized demo</span>
             </div>
