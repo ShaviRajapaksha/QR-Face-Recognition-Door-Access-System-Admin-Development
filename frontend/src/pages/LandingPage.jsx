@@ -103,8 +103,18 @@ export default function App() {
                 Watch Demo
               </button>
             </div>
+            {/* Replace the existing image preview with this video player */}
             <div className="mt-12 bg-white p-6 rounded-xl shadow-lg max-w-4xl mx-auto">
-              <img src="/dashboard-preview.png" alt="Dashboard Preview" className="rounded-lg" />
+            <video 
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="rounded-lg w-full h-auto"
+            >
+              <source src="/videos/sltvideo.mp4" type="video/mp4" />
+              Your browser does not support the video tag.
+            </video>
             </div>
           </div>
         </section>
