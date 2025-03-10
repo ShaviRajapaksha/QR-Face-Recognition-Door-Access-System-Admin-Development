@@ -17,7 +17,7 @@ export default function App() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const features = [
-    { icon: FingerPrintIcon, title: "Facial Recognition", desc: "Biometric authentication for secure entry" },
+    { icon: FingerPrintIcon, title: "Face Recognition", desc: "Biometric authentication for secure entry" },
     { icon: UserGroupIcon, title: "Role-Based Access", desc: "Multi-level admin controls" },
     { icon: LockClosedIcon, title: "Automated Permissions", desc: "Schedule access by time/location" },
     { icon: ChartBarIcon, title: "Audit Logs", desc: "Real-time entry/exit tracking" },
@@ -76,7 +76,6 @@ export default function App() {
               
               <div className="hidden md:flex items-center space-x-8">
                 <Link to="#features" className="text-gray-700 hover:text-blue-600">Features</Link>
-                <Link to="#benefits" className="text-gray-700 hover:text-blue-600">Benefits</Link>
                 <Link to="#pricing" className="text-gray-700 hover:text-blue-600">Pricing</Link>
                 <button className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">
                   Request Demo
@@ -96,15 +95,22 @@ export default function App() {
               Automate building access with facial recognition and centralized control for enterprises
             </p>
             <div className="flex justify-center space-x-4">
-              <button className="bg-blue-600 text-white px-8 py-4 rounded-lg text-lg hover:bg-blue-700">
-                Start Free Trial
-              </button>
               <button className="border-2 border-blue-600 text-blue-600 px-8 py-4 rounded-lg text-lg hover:bg-blue-50">
                 Watch Demo
               </button>
             </div>
+            {/* Replace the existing image preview with this video player */}
             <div className="mt-12 bg-white p-6 rounded-xl shadow-lg max-w-4xl mx-auto">
-              <img src="/dashboard-preview.png" alt="Dashboard Preview" className="rounded-lg" />
+            <video 
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="rounded-lg w-full h-auto"
+            >
+              <source src="/videos/sltvideo.mp4" type="video/mp4" />
+              Your browser does not support the video tag.
+            </video>
             </div>
           </div>
         </section>
