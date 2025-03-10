@@ -20,6 +20,7 @@ import UserProfile from './pages/UserProfile';
 import Users from './pages/Users';
 import LandingPage from './pages/LandingPage';
 import { clearAuthData, getToken, isTokenExpired } from './utils/auth';
+import CompanyRequest from './pages/CompanyRequest';
 
 const App = () => {
   const token = getToken();
@@ -44,6 +45,7 @@ const App = () => {
           <Route path="/settings" element={isAuthenticated ? <Settings /> : <Navigate to="/login" />} />
           <Route path="/profile" element={isAuthenticated ? <Profile /> : <Navigate to="/login" />} />
           <Route path="/companies" element={isAuthenticated ? <ProtectedRoute allowedRoles={['SuperAdmin']}><Companies /></ProtectedRoute> : <Navigate to="/login" />} />
+          <Route path="/request" element={isAuthenticated ? <ProtectedRoute allowedRoles={['SuperAdmin']}><CompanyRequest /></ProtectedRoute> : <Navigate to="/login" />} />
           <Route path="//companies/:id" element={isAuthenticated ? <ProtectedRoute allowedRoles={['SuperAdmin']}><CompanyProfile /></ProtectedRoute> : <Navigate to="/login" />} />
           <Route path="/admin-users" element={isAuthenticated ? <ProtectedRoute allowedRoles={['SuperAdmin']}><AdminUsers /></ProtectedRoute> : <Navigate to="/login" />} />
           <Route path="/admin-users/:id" element={isAuthenticated ? <ProtectedRoute allowedRoles={['SuperAdmin']}><AdminProfile /></ProtectedRoute> : <Navigate to="/login" />} />

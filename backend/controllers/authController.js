@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const AdminUser = require('../models/AdminUser');
 const Door = require('../models/Door');
 const History = require('../models/History');
 const PermissionRequest = require('../models/PermissionRequest');
@@ -6,6 +7,7 @@ const { hashPassword } = require('../helper/auth');
 const nodemailer = require('nodemailer');
 const fs = require('fs');
 const path = require('path');
+const bcrypt = require('bcrypt');
 
 // Configure email transporter
 const transporter = nodemailer.createTransport({
@@ -140,10 +142,18 @@ const registerUser = async (req, res) => {
 const checkEmailUnique = async (req, res) => {
   const { email } = req.query;
   try {
+    // Check in User model
     const user = await User.findOne({ email });
     if (user) {
       return res.status(200).json({ isUnique: false });
     }
+
+    // Check in AdminUser model
+    const adminUser = await AdminUser.findOne({ email });
+    if (adminUser) {
+      return res.status(200).json({ isUnique: false });
+    }
+
     res.status(200).json({ isUnique: true });
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
@@ -167,15 +177,30 @@ const checkUserIdUnique = async (req, res) => {
 const checkEmailUniqueForUpdate = async (req, res) => {
   const { email, userId } = req.query;
   try {
+    console.log(`Checking email: ${email} for userId: ${userId}`);
+
+    // Check in User model
     const user = await User.findOne({ email });
     if (user && user.userId !== userId) {
+      console.log(`Email ${email} already exists for another user`);
       return res.status(200).json({ isUnique: false });
     }
+
+    // Check in AdminUser model
+    const adminUser = await AdminUser.findOne({ email });
+    if (adminUser && adminUser._id.toString() !== userId) {
+      console.log(`Email ${email} already exists for another admin`);
+      return res.status(200).json({ isUnique: false });
+    }
+
+    console.log(`Email ${email} is unique`);
     res.status(200).json({ isUnique: true });
   } catch (error) {
-    res.status(500).json({ message: 'Server error' });
+    console.error('Error checking email uniqueness:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
+
 
 // Get all users
 const getAllUsers = async (req, res) => {
@@ -256,7 +281,7 @@ const removeDoorAccess = async (req, res) => {
 const updateUserById = async (req, res) => {
   try {
     const { id } = req.params;
-    const { firstName, lastName, email, userId } = req.body;
+    const { firstName, lastName, email, userId, password } = req.body;
     console.log('Updating user with id:', id); // Log the id
 
     // Check userId uniqueness
@@ -265,7 +290,16 @@ const updateUserById = async (req, res) => {
       return res.status(400).json({ error: 'User ID is already taken' });
     }
 
-    const user = await User.findOneAndUpdate({ _id: id, company: req.companyId }, { firstName, lastName, email, userId }, { new: true });
+    // Prepare the updated user data
+    const updateData = { firstName, lastName, email, userId };
+
+    // If a new password is provided, hash it before saving
+    if (password) {
+      const salt = await bcrypt.genSalt(12);  // You can adjust the salt rounds
+      updateData.password = await bcrypt.hash(password, salt);
+    }
+
+    const user = await User.findOneAndUpdate({ _id: id, company: req.companyId }, updateData, { new: true });
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }

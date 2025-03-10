@@ -59,7 +59,7 @@ const getAdminUserById = async (req, res) => {
 
 const updateAdminUserById = async (req, res) => {
   try {
-    const { firstName, lastName, email, companyId } = req.body;
+    const { firstName, lastName, email, companyId, password } = req.body;
     const user = await AdminUser.findById(req.params.id);
 
     if (!user) {
@@ -70,6 +70,10 @@ const updateAdminUserById = async (req, res) => {
     if (lastName) user.lastName = lastName;
     if (email) user.email = email;
     if (companyId) user.company = companyId;
+    if (password) {
+      const salt = await bcrypt.genSalt(12);  // You can adjust the salt rounds
+      user.password = await bcrypt.hash(password, salt);
+    }
 
     await user.save();
     res.json(user);
