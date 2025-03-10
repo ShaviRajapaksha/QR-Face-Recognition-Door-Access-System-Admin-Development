@@ -6,18 +6,14 @@ import { LockClosedIcon, FingerPrintIcon, UserGroupIcon, ChartBarIcon, DevicePho
 import { toast, Toaster } from 'react-hot-toast';
 
 export default function App() {
-  const [formData, setFormData] = useState({
-    name: '',
-    company: '',
-    email: '',
-    phone: '',
-    companySize: '',
-    requestDemo: false,
-    admins: {
-      admin1: { firstName: '', lastName: '', email: '' },
-      admin2: { firstName: '', lastName: '', email: '' }
-    }
-  });
+const [formData, setFormData] = useState({
+  company: '',
+  address: '',
+  admins: {
+    admin1: { firstName: '', lastName: '', email: '' },
+    admin2: { firstName: '', lastName: '', email: '' }
+  }
+});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const features = [
@@ -36,33 +32,54 @@ export default function App() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
-
+  
     try {
       const response = await fetch('api/guest/create-company-request', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          name: formData.company,
+          address: formData.address,
+          admins: [
+            formData.admins.admin1,
+            formData.admins.admin2
+          ]
+        }),
       });
-
+  
+      const data = await response.json(); // Add this line to parse the response
+  
       if (!response.ok) {
-        throw new Error('Submission failed');
+        throw new Error(data.error || 'Submission failed');
       }
-
+  
       // Clear form on success
       setFormData({
-        name: '',
         company: '',
-        email: '',
-        phone: '',
-        companySize: '',
-        requestDemo: false
+        address: '',
+        admins: {
+          admin1: { firstName: '', lastName: '', email: '' },
+          admin2: { firstName: '', lastName: '', email: '' }
+        }
       });
-
-      toast.success('Success! You will receive an email shortly.');
+  
+      // Success toast - now using the properly parsed data
+      toast.success(data.message || 'Company request created successfully!', {
+        duration: 4000,
+        position: 'top-center',
+        icon: '✅',
+      });
+  
     } catch (error) {
-      toast.error('Submission failed. Please try again.');
+      // Improved error handling
+      const errorMessage = error.message || 'Failed to submit request. Please try again.';
+      toast.error(errorMessage, {
+        duration: 4000,
+        position: 'top-center',
+        icon: '❌',
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -70,6 +87,7 @@ export default function App() {
 
   return (
       <div className="min-h-screen bg-gray-50">
+      <Toaster />
         {/* Header */}
         <nav className="bg-white shadow-sm sticky top-0 z-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -148,14 +166,6 @@ export default function App() {
             <div className="grid md:grid-cols-2 gap-6">
               <input
                 type="text"
-                placeholder="Your Name"
-                className="p-3 rounded-lg bg-blue-800 border border-blue-700"
-                required
-                value={formData.name}
-                onChange={(e) => setFormData({...formData, name: e.target.value})}
-              />
-              <input
-                type="text"
                 placeholder="Company Name"
                 className="p-3 rounded-lg bg-blue-800 border border-blue-700"
                 required
@@ -163,19 +173,12 @@ export default function App() {
                 onChange={(e) => setFormData({...formData, company: e.target.value})}
               />
               <input
-                type="email"
-                placeholder="Work Email"
+                type="text"
+                placeholder="Company Address"
                 className="p-3 rounded-lg bg-blue-800 border border-blue-700"
                 required
-                value={formData.email}
-                onChange={(e) => setFormData({...formData, email: e.target.value})}
-              />
-              <input
-                type="tel"
-                placeholder="Phone Number"
-                value={formData.phone}
-                className="p-3 rounded-lg bg-blue-800 border border-blue-700"
-                onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                value={formData.address}
+                onChange={(e) => setFormData({...formData, address: e.target.value})}
               />
             </div>
 
