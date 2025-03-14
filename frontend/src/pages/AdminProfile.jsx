@@ -201,8 +201,13 @@ const AdminProfile = () => {
             withCredentials: true,
           }
         );
-        setEmailUnique(response.data.isUnique);
-        setEmailError(response.data.isUnique ? "" : "Email already taken");
+        
+        if (value.includes('@')) {
+          setEmailUnique(response.data.isUnique);
+          setEmailError(response.data.isUnique ? "" : "Email already taken");
+        } else {
+          setEmailError('Please enter a valid email address');
+        }
       } catch (error) {
         console.error("Error checking email uniqueness", error);
         setEmailUnique(null);
