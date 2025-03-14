@@ -6,7 +6,7 @@ const CompanyRequest = require('../models/CompanyRequest');
 
 // Create Company Request
 const createCompanyRequest = async (req, res) => {
-  const { name, address, admins } = req.body;
+  const { name, address, admins, package } = req.body;
 
   // Check for required fields
   if (!name) {
@@ -18,6 +18,9 @@ const createCompanyRequest = async (req, res) => {
   if (!admins || !Array.isArray(admins) || admins.length === 0) {
     return res.status(400).json({ error: 'At least one admin is required' });
   }
+  if (!package) {
+    return res.status(400).json({ error: 'Company package is required' });
+  }
 
   // Check if admins are valid
   for (const admin of admins) {
@@ -27,7 +30,7 @@ const createCompanyRequest = async (req, res) => {
   }
 
   try {
-    const companyRequest = new CompanyRequest({ name, address, admins });
+    const companyRequest = new CompanyRequest({ name, address, admins, package });
     await companyRequest.save();
     res.status(201).json({ message: 'Company created successfully', companyRequest });
   } catch (error) {

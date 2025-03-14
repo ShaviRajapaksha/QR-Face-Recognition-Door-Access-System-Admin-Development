@@ -4,6 +4,7 @@ const Company = require('../models/Company');
 const Door = require('../models/Door');
 const History = require('../models/History');
 const Message = require('../models/Messages');
+const CompanyRequest = require('../models/CompanyRequest');
 
 // Fetch dashboard metrics
 const getDashboardMetrics = async (req, res) => {
@@ -14,6 +15,8 @@ const getDashboardMetrics = async (req, res) => {
     const totalDoorsCount = await Door.countDocuments();
     const totalHistoriesCount = await History.countDocuments();
     const totalMessagesCount = await Message.countDocuments();
+    const totalPendingRequestCount = await CompanyRequest.countDocuments({ status: 'Pending' });
+    const totalRejectedRequestCount = await CompanyRequest.countDocuments({ status: 'Rejected' });
 
     res.json({
       totalUsersCount,
@@ -21,7 +24,9 @@ const getDashboardMetrics = async (req, res) => {
       totalCompaniesCount,
       totalDoorsCount,
       totalHistoriesCount,
-      totalMessagesCount
+      totalMessagesCount,
+      totalPendingRequestCount,
+      totalRejectedRequestCount,
     });
   } catch (error) {
     res.status(500).json({ error: error.message });

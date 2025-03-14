@@ -9,13 +9,14 @@ const CompanyList = () => {
   const [companies, setCompanies] = useState([]);
   const [filteredCompanies, setFilteredCompanies] = useState([]);
   const [showModal, setShowModal] = useState(false);
-  const [newCompany, setNewCompany] = useState({ name: '', address: '' });
+  const [newCompany, setNewCompany] = useState({ name: '', address: '', package: '' });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [viewMode, setViewMode] = useState('grid'); // State for view mode
   const [currentPage, setCurrentPage] = useState(0); // State for current page
   const [searchQuery, setSearchQuery] = useState(''); // State for search query
   const navigate = useNavigate();
+  const [value, setValue] = useState('null');
 
   const companiesPerPage = 12;
   const totalPages = Math.ceil(filteredCompanies.length / companiesPerPage);
@@ -66,7 +67,7 @@ const CompanyList = () => {
       const checkResponse = await axios.get(
         "/api/admin/companies/check-name-address-update",
         {
-          params: { name: newCompany.name, address: newCompany.address },
+          params: { name: newCompany.name, address: newCompany.address, package: newCompany.package },
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -84,7 +85,7 @@ const CompanyList = () => {
         },
       });
       setCompanies([...companies, response.data]);
-      setNewCompany({ name: '', address: '' });
+      setNewCompany({ name: '', address: '', package: '' });
       setShowModal(false);
       setError('');
       toast.success('Company created successfully');
@@ -364,6 +365,44 @@ const CompanyList = () => {
           <div className="bg-white dark:bg-slate-700 p-6 rounded-lg shadow-lg w-96">
             <h2 className="text-xl font-semibold dark:text-slate-100 text-gray-800 mb-4">Create Company</h2>
             <form onSubmit={handleCreateCompany}>
+            <div className="flex space-x-4">
+              <label htmlFor="7days" className="cursor-pointer">
+              <input
+                type="radio"
+                id="7days"
+                name="package"
+                value="7days"
+                checked={newCompany.package === '7days'}
+                onChange={() => setNewCompany({ ...newCompany, package: '7days' })}  // Update state correctly
+                className="rounded text-blue-600"
+              />
+                <span className="text-white">7 Days Trail</span>
+              </label>
+              <label htmlFor="30daysLimited" className="cursor-pointer">
+              <input
+                type="radio"
+                id="30daysLimited"
+                name="package"
+                value="30daysLimited"
+                checked={newCompany.package === '30daysLimited'}
+                onChange={() => setNewCompany({ ...newCompany, package: '30daysLimited' })}  // Update state correctly
+                className="rounded text-blue-600"
+              />
+                <span className="text-white">30 Days Limited</span>
+              </label>
+              <label htmlFor="30daysUnlimited" className="cursor-pointer">
+              <input
+                type="radio"
+                id="30daysUnlimited"
+                name="package"
+                value="30daysUnlimited"
+                checked={newCompany.package === '30daysUnlimited'}
+                onChange={() => setNewCompany({ ...newCompany, package: '30daysUnlimited' })}  // Update state correctly
+                className="rounded text-blue-600"
+              />
+                <span className="text-white">30 Days Unlimited</span>
+              </label>
+            </div>
               <div className="mb-4">
                 <label className="block mb-2 dark:text-slate-200 text-gray-700">Name</label>
                 <input

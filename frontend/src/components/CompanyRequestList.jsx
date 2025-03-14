@@ -81,9 +81,13 @@ const CompanyRequestList = () => {
   const StatusToggle = ({ companyRequest, handleButtonStatus }) => {
     return (
       <div className="flex items-center mt-4 space-x-4">
-        <button
+        <button disabled={companyRequest.payment === false}
           onClick={() => handleButtonStatus(companyRequest._id, 'Approve')}
-          className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50"
+          className={`px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50 ${
+            companyRequest.payment === false
+              ? 'bg-gray-400 cursor-not-allowed' // Disabled styles
+              : 'bg-green-600 text-white hover:bg-green-700'
+          }`}
         >
           Approve
         </button>
@@ -158,6 +162,14 @@ const CompanyRequestList = () => {
       toast.error('An error occurred while updating the status.');
     }
   };
+
+  function getDaysAgo(date) {
+    const today = new Date();
+    const createdDate = new Date(date);
+    const timeDiff = today - createdDate; // Difference in milliseconds
+    const daysAgo = Math.floor(timeDiff / (1000 * 3600 * 24)); // Convert ms to days
+    return daysAgo;
+  }  
   
   const currentCompanyRequests = filteredCompanyRequests.slice(
     currentPage * companyRequestsPerPage,
@@ -227,6 +239,15 @@ const CompanyRequestList = () => {
                   {companyRequest.status}
                 </span>
               </div>
+              <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
+                {companyRequest.package === '7days' ? '7 days trial' : 
+                  companyRequest.package === '30daysLimited' ? '30 days limited' :
+                  companyRequest.package === '30daysUnlimited' ? '30 days unlimited' :
+                  companyRequest.package} | Payment: {companyRequest.payment === true ?
+                  'Paid' : 'Pending'} | {companyRequest.createdAt ? new Date(companyRequest.createdAt).toLocaleDateString('en-US', {
+                    year: 'numeric', month: 'short', day: 'numeric'
+                    }) : 'No Date'}                  
+              </p>
             </div>
           ))}
         </div>
@@ -330,7 +351,7 @@ const CompanyRequestList = () => {
         <div className="fixed inset-0 z-50 flex justify-center items-center bg-black bg-opacity-50">
           <div className="bg-white dark:bg-slate-800 p-8 rounded-lg shadow-xl w-1/2">
             <div className="flex justify-between items-center">
-              <h3 className="text-2xl font-semibold text-gray-900 dark:text-slate-100">Company Request</h3>
+              <h3 className="text-2xl font-semibold text-gray-600 dark:text-slate-400">Company Request</h3>
               <button onClick={closeModal} className="text-red-500">Close</button>
             </div>
 
@@ -338,9 +359,31 @@ const CompanyRequestList = () => {
               <div className="flex justify-between items-center mt-4">
                 <div>
                   {/* Left section: Name and Address */}
-                  <h4 className="text-xl text-gray-800 dark:text-slate-200">{selectedCompanyRequest.name}</h4>
+                  <div className="flex items-baseline mb-3">
+                    <h2 className="text-2xl font-bold text-slate-700 dark:text-slate-100 mr-4">{selectedCompanyRequest.name}</h2>
+                    <p className="text-slate-700 dark:text-slate-300">
+                      {selectedCompanyRequest.address}
+                    </p>
+                  </div>
                   <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
-                    {selectedCompanyRequest.address}
+                    <strong>Package: </strong>{selectedCompanyRequest.package === '7days' ? '7 days trial' : 
+                      selectedCompanyRequest.package === '30daysLimited' ? '30 days limited' :
+                      selectedCompanyRequest.package === '30daysUnlimited' ? '30 days unlimited':
+                      selectedCompanyRequest.package} | <strong>Payment: </strong>{selectedCompanyRequest.payment === true ? 'Paid' : 'Pending'}
+                  </p>
+                  <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
+                    <strong>Requested Date: </strong>
+                    {selectedCompanyRequest.createdAt ? (
+                      <>
+                        {new Date(selectedCompanyRequest.createdAt).toLocaleDateString('en-US', {
+                          year: 'numeric', month: 'long', day: 'numeric'
+                        })}
+                        {' | '}
+                        <span>{getDaysAgo(selectedCompanyRequest.createdAt)} Days ago</span>
+                      </>
+                    ) : (
+                      'No Date'
+                    )}
                   </p>
                 </div>
                 <div>

@@ -57,9 +57,24 @@ const sendRegistrationEmail = async (email, password) => {
 };
 
 const createCompany = async (req, res) => {
-  const { name, address } = req.body;
+  const { name, address, package } = req.body;
+  if (!name || !address || !package) {
+    return res.status(400).json({ error: 'Missing required fields' });
+  }
+  let expiredDate;
+  const today = new Date();
+
+  if (package === '7days') {
+    expiredDate = new Date(today);
+    expiredDate.setDate(today.getDate() + 8);
+  } else if (package === '30daysLimited' || package === '30daysLimitedTrial') {
+    expiredDate = new Date(today);
+    expiredDate.setDate(today.getDate() + 31);
+  } else {
+    return res.status(400).json({ error: 'Invalid package type' });
+  }
   try {
-    const company = new Company({ name, address });
+    const company = new Company({ name, address, package, expiredDate });
     await company.save();
     res.status(201).json(company);
   } catch (error) {

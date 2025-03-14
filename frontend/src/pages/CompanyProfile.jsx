@@ -262,7 +262,24 @@ const [accessRecords, setAccessRecords] = useState([]);
       setIsEmailUnique(false);
       setEmailError('An error occurred while checking the email');
     }
-  };     
+  };
+
+  const daysLeft = company && company.expiredDate
+  ? Math.floor((new Date(company.expiredDate) - Date.now()) / (1000 * 60 * 60 * 24))
+  : null;
+
+
+  const getExpirationClass = (days) => {
+    if (days <= 1) {
+      return 'text-red-600'; // Red color for "Expired" or "1 day left"
+    } else if (days <= 3) {
+      return 'text-red-500'; // Red color for "3 days left", "2 days left"
+    } else if (days <= 10) {
+      return 'text-yellow-500'; // Yellow color for "10 days left", "9 days left", etc.
+    } else {
+      return 'text-green-500'; // Green color for anything greater than 10 days
+    }
+  };
   
   if (loading) return <Spinner />;
   if (error) return <p>Error: {error}</p>;
@@ -283,11 +300,37 @@ const [accessRecords, setAccessRecords] = useState([]);
               {/* Company Profile and Details */}
               <div className="flex items-center">
                 <div className="ml-4">
-                  <h2 className="text-2xl font-bold text-slate-700 dark:text-slate-100 mb-3">
-                    {company.name}
-                  </h2>
+                  <div className="flex items-baseline mb-5">
+                    <h2 className="text-2xl font-bold text-slate-700 dark:text-slate-100 mr-4">
+                      {company.name}
+                    </h2>
+                    <p className="text-slate-700 dark:text-slate-300">
+                      {company.address}
+                    </p>
+                  </div>
                   <p className="text-slate-700 dark:text-slate-300 mb-2">
-                    <strong>Address:</strong> {company.address}
+                    <strong>Created Date: </strong> 
+                    {company && company.createdAt ? new Date(company.createdAt).toLocaleDateString('en-US', {
+                      year: 'numeric', month: 'long', day: 'numeric'
+                    }) : 'No Date'}
+                  </p>
+                  <p className="text-slate-700 dark:text-slate-300 mb-2">
+                    <strong>Subcribed Package: </strong>
+                    {company.package ? company.package : 'N/A'}
+                  </p>
+                  <p className="text-slate-700 dark:text-slate-300 mb-2">
+                    <strong>Expired Date: </strong>
+                    {company && company.expiredDate ? new Date(company.expiredDate).toLocaleDateString('en-US', {
+                      year: 'numeric', month: 'long', day: 'numeric'
+                    }) : 'No Date'} | 
+                    {company && company.expiredDate ? (
+                      <span className={getExpirationClass(daysLeft)}>
+                        {daysLeft > 0 
+                          ? ` ${daysLeft} days to expire`
+                          : <b> Expired</b>
+                        }
+                      </span>
+                    ) : ' No expiration date available'}
                   </p>
                 </div>
               </div>
