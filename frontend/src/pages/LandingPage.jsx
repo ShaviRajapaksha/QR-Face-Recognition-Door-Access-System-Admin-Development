@@ -1,4 +1,3 @@
-// App.jsx
 import { useState } from 'react';
 import { HashLink as Link } from 'react-router-hash-link';
 import { BrowserRouter as Router } from 'react-router-dom';
@@ -11,7 +10,6 @@ export default function App() {
   const [companyName, setCompanyName] = useState('');
   const [address, setAddress] = useState('');
   const [admins, setAdmins] = useState([{ firstName: '', lastName: '', email: '' }]);
-  const [value, setValue] = useState(null);
 
   const handleChange = (e, index, field) => {
     const value = e.target.value;
@@ -64,7 +62,7 @@ export default function App() {
       return;
     }
   
-    const data = { name: companyName, address, admins, package: value };
+    const data = { name: companyName, address, admins };
     console.log("Payload being sent to backend:", data);
   
     try {
@@ -159,46 +157,6 @@ export default function App() {
           
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Company Information */}
-            <div className="space-y-4">
-              <div className="flex space-x-4">
-              <label htmlFor="7days" className="cursor-pointer">
-                <input
-                  type="radio"
-                  id="7days"
-                  name="package"
-                  value="7days"  // Fixed: Specify the value here
-                  checked={value === '7days'}
-                  onChange={() => setValue('7days')}  // Set state when selected
-                  className="rounded text-blue-600"
-                />
-                <span className="text-white">7 Days Basic</span>
-              </label>
-              <label htmlFor="30daysLimited" className="cursor-pointer">
-                <input
-                  type="radio"
-                  id="30daysLimited"
-                  name="package"
-                  value="30daysLimited"  // Fixed: Specify the value here
-                  checked={value === '30daysLimited'}
-                  onChange={() => setValue('30daysLimited')}  // Set state when selected
-                  className="rounded text-blue-600"
-                />
-                <span className="text-white">30 Days Pro</span>
-              </label>
-              <label htmlFor="30daysUnlimited" className="cursor-pointer">
-                <input
-                  type="radio"
-                  id="30daysUnlimited"
-                  name="package"
-                  value="30daysUnlimited"  // Fixed: Specify the value here
-                  checked={value === '30daysUnlimited'}
-                  onChange={() => setValue('30daysUnlimited')}  // Set state when selected
-                  className="rounded text-blue-600"
-                />
-                <span className="text-white">30 Days Unlimited</span>
-              </label>
-              </div>
-            </div>
             <div className="grid md:grid-cols-2 gap-6">
               <input
                 type="text"
