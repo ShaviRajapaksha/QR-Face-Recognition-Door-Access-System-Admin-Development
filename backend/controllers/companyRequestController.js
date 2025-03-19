@@ -136,13 +136,24 @@ const toggleCompanyRequestStatus = async (req, res) => {
     }
 
     if (status === 'Approve') {
-      const { name, address } = companyRequest;
+      const { name, address, package } = companyRequest;
+
+      let expiredDate;
+      const today = new Date();
+
+      if (package === '7days') {
+        expiredDate = new Date(today.setDate(today.getDate() + 8));  // Add 8 days
+      } else if (package === '30daysLimited' || package === '30daysUnlimited') {
+        expiredDate = new Date(today.setDate(today.getDate() + 31));  // Add 31 days
+      }
 
       // Create the company
       const company = new Company({
         name,
         address,
         status: 'active',  // Set to active when approved
+        package,
+        expiredDate,
       });
       await company.save();
 

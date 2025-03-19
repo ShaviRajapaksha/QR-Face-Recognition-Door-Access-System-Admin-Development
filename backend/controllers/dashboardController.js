@@ -15,8 +15,9 @@ const getDashboardMetrics = async (req, res) => {
     const totalDoorsCount = await Door.countDocuments();
     const totalHistoriesCount = await History.countDocuments();
     const totalMessagesCount = await Message.countDocuments();
-    const totalPendingRequestCount = await CompanyRequest.countDocuments({ status: 'Pending' });
+    const totalPendingRequestCount = await CompanyRequest.countDocuments({ status: 'Pending', payment: false });
     const totalRejectedRequestCount = await CompanyRequest.countDocuments({ status: 'Rejected' });
+    const totalPaidRequestCount = await CompanyRequest.countDocuments({ status: 'Pending', payment: true });
 
     res.json({
       totalUsersCount,
@@ -27,6 +28,7 @@ const getDashboardMetrics = async (req, res) => {
       totalMessagesCount,
       totalPendingRequestCount,
       totalRejectedRequestCount,
+      totalPaidRequestCount,
     });
   } catch (error) {
     res.status(500).json({ error: error.message });

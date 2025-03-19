@@ -319,18 +319,20 @@ const [accessRecords, setAccessRecords] = useState([]);
                     {company.package ? company.package : 'N/A'}
                   </p>
                   <p className="text-slate-700 dark:text-slate-300 mb-2">
-                    <strong>Expired Date: </strong>
-                    {company && company.expiredDate ? new Date(company.expiredDate).toLocaleDateString('en-US', {
-                      year: 'numeric', month: 'long', day: 'numeric'
-                    }) : 'No Date'} | 
+                    <strong>Expiration Date: </strong>
                     {company && company.expiredDate ? (
-                      <span className={getExpirationClass(daysLeft)}>
-                        {daysLeft > 0 
-                          ? ` ${daysLeft} days to expire`
-                          : <b> Expired</b>
-                        }
-                      </span>
-                    ) : ' No expiration date available'}
+                      <>
+                        {new Date(company.expiredDate).toLocaleDateString('en-US', {
+                          year: 'numeric', month: 'long', day: 'numeric'
+                        })} | 
+                        <span className={getExpirationClass(daysLeft)}>
+                          {daysLeft > 0 
+                            ? ` ${daysLeft} days to expire`
+                            : <b> Expired</b>
+                          }
+                        </span>
+                      </>
+                    ) : 'No expiration date available'}
                   </p>
                 </div>
               </div>
