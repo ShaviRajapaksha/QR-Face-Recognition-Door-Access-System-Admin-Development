@@ -85,6 +85,20 @@ const createCompany = async (req, res) => {
 const createAdminUser = async (req, res) => {
   const { firstName, lastName, email, password, companyId } = req.body;
   try {
+    const company = await Company.findById(companyId);
+    
+    if (!company) {
+      return res.status(404).json({ error: 'Company not found' });
+    }
+
+    // If the company's package is '30daysLimited', check the number of admins
+    if (company.package === '7days') {
+      const adminCount = await AdminUser.countDocuments({ company: companyId });
+
+      if (adminCount >= 3) {
+        return res.status(400).json({ error: 'Cannot create more than 3 admins for a 30daysLimited package' });
+      }
+    }
     const hashedPassword = await bcrypt.hash(password, 10);
     const adminUser = new AdminUser({
       firstName,
@@ -96,8 +110,7 @@ const createAdminUser = async (req, res) => {
     });
     await adminUser.save();
 
-    // Add the admin user to the company
-    const company = await Company.findById(companyId);
+    // Add the admin user to the company's admins array
     company.admins.push(adminUser._id);
     await company.save();
 
@@ -159,4 +172,50 @@ const getUsersByAdmin = async (req, res) => {
     res.status(500).json({ error: 'Error fetching users' });
   }
 };
-module.exports = { createCompany, createAdminUser,getDoorsByAdmin, getUsersByAdmin,getDoorsHistoryByAdmin };
+
+const updateExpirationDate = async (req, res) => {
+  const { companyId } = req.params; // Get the company ID from the request parameters
+  const today = new Date();
+
+  try {
+    // Find the company by ID
+    const company = await Company.findById(companyId);
+    if (!company) {
+      return res.status(404).json({ error: 'Company not found' });
+    }
+
+    let newExpiredDate;
+
+    // Check if today is greater than the expired date
+    if (today > company.expiredDate) {
+      // If the current date is past the expiration date
+      if (company.package === '7days') {
+        newExpiredDate = new Date(today);
+        newExpiredDate.setDate(today.getDate() + 8); // Set to today + 8 days
+      } else if (company.package === '30daysLimited' || company.package === '30daysUnlimited') {
+        newExpiredDate = new Date(today);
+        newExpiredDate.setDate(today.getDate() + 31); // Set to today + 31 days
+      }
+    } else {
+      // If today is less than or equal to the expired date
+      if (company.package === '7days') {
+        newExpiredDate = new Date(company.expiredDate); // Use the existing expired date
+        newExpiredDate.setDate(newExpiredDate.getDate() + 8); // Set to existing expired date + 8 days
+      } else if (company.package === '30daysLimited' || company.package === '30daysUnlimited') {
+        newExpiredDate = new Date(company.expiredDate); // Use the existing expired date
+        newExpiredDate.setDate(newExpiredDate.getDate() + 31); // Set to existing expired date + 31 days
+      }
+    }
+
+    // Update the company's expired date
+    company.expiredDate = newExpiredDate;
+    await company.save();
+
+    res.status(200).json({ message: 'Expiration date updated successfully', expiredDate: newExpiredDate });
+  } catch (error) {
+    console.error('Error updating expiration date:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+module.exports = { createCompany, createAdminUser,getDoorsByAdmin, getUsersByAdmin,getDoorsHistoryByAdmin, updateExpirationDate };

@@ -135,6 +135,59 @@ const [accessRecords, setAccessRecords] = useState([]);
     }
   };
 
+  const handleUpdateExpiration = async () => {
+    if (!company) return;
+  
+    const today = new Date();
+    const expiredDate = new Date(company.expiredDate);
+    let newExpiredDate;
+  
+    // Check if today is greater than or less than the expired date
+    if (today > expiredDate) {
+      // If the current date is past the expiration date
+      if (company.package === "7days") {
+        newExpiredDate = new Date(today);
+        newExpiredDate.setDate(today.getDate() + 8); // Set to today + 8 days
+      } else if (company.package === "30daysLimited" || company.package === "30daysUnlimited") {
+        newExpiredDate = new Date(today);
+        newExpiredDate.setDate(today.getDate() + 31); // Set to today + 31 days
+      }
+    } else {
+      // If the current date is before or equal to the expiration date
+      if (company.package === "7days") {
+        newExpiredDate = new Date(today);
+        newExpiredDate.setDate(today.getDate() + 8); // Set to today + 8 days
+      } else if (company.package === "30daysLimited" || company.package === "30daysUnlimited") {
+        newExpiredDate = new Date(today);
+        newExpiredDate.setDate(today.getDate() + 31); // Set to today + 31 days
+      }
+    }
+  
+    try {
+      const token = localStorage.getItem("token");
+      await axios.put(`/api/admin/companies/${company._id}/update-expiration`, { expiredDate: newExpiredDate }, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        withCredentials: true,
+      });
+  
+      // Refetch the updated company details
+      const response = await axios.get(`/api/admin/companies/${company._id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        withCredentials: true,
+      });
+      setCompany(response.data); // Update the state with the new data
+  
+      toast.success("Expiration date updated successfully!");
+    } catch (err) {
+      console.error("Error updating expiration date:", err);
+      setError(err.message);
+    }
+  };
+
   const handleCloseDeleteModal = () => {
     setIsDeleteModalOpen(false);
   };
@@ -215,16 +268,17 @@ const [accessRecords, setAccessRecords] = useState([]);
       });
   
       setCompany(updatedCompanyResponse.data); // Update the company data with the new admin
-      setIsModalVisible(false);
     } catch (err) {
       console.error("Error creating admin user:", err);
       if (err.response) {
-        setError(`Failed to create admin user: ${err.response.data.message || err.response.statusText}`);
+        const errorMessage = err.response.data.error || err.response.data.message || err.response.statusText;
+        toast.error(`${errorMessage}`);
       } else {
         setError("An error occurred, please try again later.");
       }
       setSuccess('');
     }
+    setIsModalVisible(false);
   };
 
   const handleEmailChange = async (e) => {
@@ -350,6 +404,12 @@ const [accessRecords, setAccessRecords] = useState([]);
                   className="bg-red-500 text-white py-2 px-4 rounded hover:bg-red-600"
                 >
                   Delete Company
+                </button>
+                <button
+                  onClick={handleUpdateExpiration}
+                  className="bg-yellow-500 text-white py-2 px-4 rounded hover:bg-yellow-600"
+                >
+                  Update Expiration
                 </button>
               </div>
             </div>
