@@ -100,6 +100,8 @@ const Header = () => {
         return 'Admins';
       case '/companies':
         return 'Companies';
+      case '/request':
+        return 'Company Requests';
       default:
         return '';
     }

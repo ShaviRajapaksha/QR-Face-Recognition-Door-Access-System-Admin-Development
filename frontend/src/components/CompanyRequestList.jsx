@@ -1,6 +1,6 @@
 import axios from 'axios';
 import React, { useEffect, useState } from 'react';
-import { FaList, FaTh } from 'react-icons/fa'; // Import icons
+import { FaList, FaTh, FaCalendarDay, FaLongArrowAltUp, FaLongArrowAltDown, FaSortAlphaUp, FaSortAlphaDown } from 'react-icons/fa'; // Import icons
 import { useNavigate } from 'react-router-dom';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -15,9 +15,15 @@ const CompanyRequestList = () => {
   const [viewMode, setViewMode] = useState('grid'); // State for view mode
   const [currentPage, setCurrentPage] = useState(0); // State for current page
   const [searchQuery, setSearchQuery] = useState(''); // State for search query
-  const navigate = useNavigate();
   const [selectedAdmins, setSelectedAdmins] = useState([]);
-
+  const [filters, setFilters] = useState({
+    status: '',
+    package: '',
+    payment: '',
+  });
+  const [sortDirection, setSortDirection] = useState('desc');
+  const [sort, setSort] = useState('date');  // Sort by name by default
+  const navigate = useNavigate();
   const companyRequestsPerPage = 12;
   const totalPages = Math.ceil(filteredCompanyRequests.length / companyRequestsPerPage);
 
@@ -42,18 +48,54 @@ const CompanyRequestList = () => {
   }, []);
 
   useEffect(() => {
-    // Filter companies based on the search query
+    let filtered = companyRequests;
+
+    // Search filter
     if (searchQuery) {
-      const filtered = companyRequests.filter(
+      filtered = filtered.filter(
         (companyRequest) =>
           companyRequest.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           companyRequest.address.toLowerCase().includes(searchQuery.toLowerCase())
       );
-      setFilteredCompanyRequests(filtered);
-    } else {
-      setFilteredCompanyRequests(companyRequests); // If no search query, show all companies
     }
-  }, [searchQuery, companyRequests]);
+
+    // Apply other filters
+    if (filters.status) {
+      filtered = filtered.filter((companyRequest) => companyRequest.status === filters.status);
+    }
+
+    if (filters.package) {
+      filtered = filtered.filter((companyRequest) => companyRequest.package === filters.package);
+    }
+
+    if (filters.payment) {
+      filtered = filtered.filter((companyRequest) => 
+        filters.payment === 'paid' ? companyRequest.payment === true : companyRequest.payment === false
+      );
+    }
+
+    // Sorting
+    if (sort === 'name') {
+      filtered.sort((a, b) => {
+        if (sortDirection === 'asc') {
+          return a.name.localeCompare(b.name);
+        } else {
+          return b.name.localeCompare(a.name);
+        }
+      });
+    } else if (sort === 'date') {
+      filtered.sort((a, b) => {
+        const dateA = new Date(a.createdAt);
+        const dateB = new Date(b.createdAt);
+        if (sortDirection === 'asc') {
+          return dateA - dateB;
+        } else {
+          return dateB - dateA;
+        }
+      });
+    }
+    setFilteredCompanyRequests(filtered);
+  }, [searchQuery, companyRequests, filters, sort, sortDirection]);
 
   const handlePrev = () => {
     if (currentPage > 0) setCurrentPage((prev) => prev - 1);
@@ -70,6 +112,10 @@ const CompanyRequestList = () => {
   const handleTileClick = (id) => {
     const selectedCompanyRequest = companyRequests.find((companyRequest) => companyRequest._id === id);
     setSelectedCompanyRequest(selectedCompanyRequest);
+
+    const allAdminsIds = selectedCompanyRequest.admins.map(admin => admin._id);
+    setSelectedAdmins(allAdminsIds);
+
     setShowModal(true);
   };
 
@@ -81,9 +127,13 @@ const CompanyRequestList = () => {
   const StatusToggle = ({ companyRequest, handleButtonStatus }) => {
     return (
       <div className="flex items-center mt-4 space-x-4">
-        <button
+        <button disabled={companyRequest.payment === false}
           onClick={() => handleButtonStatus(companyRequest._id, 'Approve')}
-          className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50"
+          className={`px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50 ${
+            companyRequest.payment === false
+              ? 'bg-gray-400 cursor-not-allowed' // Disabled styles
+              : 'bg-green-600 text-white hover:bg-green-700'
+          }`}
         >
           Approve
         </button>
@@ -158,6 +208,37 @@ const CompanyRequestList = () => {
       toast.error('An error occurred while updating the status.');
     }
   };
+
+  function getDaysAgo(date) {
+    const today = new Date();
+    const createdDate = new Date(date);
+    const timeDiff = today - createdDate; // Difference in milliseconds
+    const daysAgo = Math.floor(timeDiff / (1000 * 3600 * 24)); // Convert ms to days
+    return daysAgo;
+  }  
+
+  // Handle filters change
+  const handleFilterChange = (e) => {
+    const { name, value } = e.target;
+    setFilters((prevFilters) => ({
+      ...prevFilters,
+      [name]: value,
+    }));
+  };
+
+  // Handle sorting change
+  const handleSortChange = (field) => {
+    setSort((prevSort) => {
+      if (prevSort === field) {
+        // Toggle the sort direction when the same field is clicked
+        setSortDirection((prevDirection) => (prevDirection === 'asc' ? 'desc' : 'asc'));
+      } else {
+        // Reset direction to ascending when a new field is clicked
+        setSortDirection('asc');
+      }
+      return field; // Update the sort field
+    });
+  };
   
   const currentCompanyRequests = filteredCompanyRequests.slice(
     currentPage * companyRequestsPerPage,
@@ -180,7 +261,79 @@ const CompanyRequestList = () => {
             className={`ml-2 cursor-pointer text-2xl ${viewMode === 'list' ? 'text-blue-500 dark:text-blue-400' : 'text-gray-500 dark:text-slate-400'} hover:text-blue-600`}
           />
         </div>
-        <div className="flex items-center gap-2">
+        {/* Filters */}
+        <div className="mb-1 flex gap-4">
+          <p className="py-2 text-gray-400 dark:text-slate-400">Filter by:</p>
+          <select
+            name="status"
+            value={filters.status}
+            onChange={handleFilterChange}
+            className="px-2 py-2 rounded dark:bg-slate-700 dark:text-slate-100"
+          >
+            <option value="">All Statuses</option>
+            <option value="Approved">Approved</option>
+            <option value="Pending">Pending</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+          
+          <select
+            name="payment"
+            value={filters.payment}
+            onChange={handleFilterChange}
+            className="px-2 py-2 rounded dark:bg-slate-700 dark:text-slate-100"
+          >
+            <option value="">All Payments</option>
+            <option value="paid">Paid</option>
+            <option value="pending">Pending</option>
+          </select>
+          
+          <select
+            name="package"
+            value={filters.package}
+            onChange={handleFilterChange}
+            className="px-2 py-2 rounded dark:bg-slate-700 dark:text-slate-100"
+          >
+            <option value="">All Packages</option>
+            <option value="7days">7days</option>
+            <option value="Premium">Premium</option>
+            <option value="Enterprise">Enterprise</option>
+          </select>
+        </div>
+
+        {/* Sorting */}
+        <div className="flex gap-4 mb-1">
+          <p className="py-2 text-gray-400 dark:text-slate-400">Sort by:</p>
+          <button 
+            onClick={() => handleSortChange('name')}
+            className=" rounded-lg flex items-center"
+          >
+            {sort === 'name' ? (
+              sortDirection === 'asc' ? (
+                <FaSortAlphaUp className="ml-1 text-blue-500 text-3xl" />
+              ) : (
+                <FaSortAlphaDown className="ml-1 text-blue-500 text-3xl" />
+              )
+            ) : (
+              // Default icon when 'name' is not selected for sorting
+              <FaSortAlphaDown className="ml-1 text-gray-400 text-3xl" />
+            )}
+          </button>
+
+          <button 
+            onClick={() => handleSortChange('date')}
+            className="rounded-lg flex items-center"
+          >
+            {sort === 'date' ? (
+              sortDirection === 'asc' ? (
+                <FaLongArrowAltUp className="text-blue-500 text-3xl" />
+              ) : (
+                <FaLongArrowAltDown className="text-blue-500 text-3xl" />
+              )
+            ) : (
+              <FaLongArrowAltDown className="text-transparent text-3xl" />
+            )}
+            <FaCalendarDay className={sort === 'date' ? 'text-blue-500 text-2xl' : 'text-gray-400 text-2xl'} />
+          </button>
           <input
             type="text"
             value={searchQuery}
@@ -190,6 +343,7 @@ const CompanyRequestList = () => {
           />
         </div>
       </div>
+      
       {error && <p className="text-red-500">{error}</p>}
       {success && <p className="text-green-500">{success}</p>}
       {viewMode === 'grid' ? (
@@ -227,6 +381,12 @@ const CompanyRequestList = () => {
                   {companyRequest.status}
                 </span>
               </div>
+              <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
+                {companyRequest.package ? companyRequest.package : 'N/A' } | Payment: {companyRequest.payment === true ?
+                  'Paid' : 'Pending'} | {companyRequest.createdAt ? new Date(companyRequest.createdAt).toLocaleDateString('en-US', {
+                    year: 'numeric', month: 'short', day: 'numeric'
+                    }) : 'No Date'}                  
+              </p>
             </div>
           ))}
         </div>
@@ -237,7 +397,7 @@ const CompanyRequestList = () => {
               <tr className="text-left bg-gray-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-gray-300 dark:border-slate-400">
                 <th className="p-4">Name</th>
                 <th className="p-4">Address</th>
-                <th className="p-4">Admins</th>
+                <th className="p-4">Package</th>
                 <th className="p-4">Status</th>
               </tr>
             </thead>
@@ -253,32 +413,31 @@ const CompanyRequestList = () => {
                   }}
                 >
                   <td className="p-3 border-t border-gray-200 dark:border-slate-500">
-                    <p className="text-sm font-medium">{companyRequest.name}</p>
+                    <p className="text-m font-medium"><strong>{companyRequest.name}</strong></p>
                   </td>
                   <td className="p-3 border-t border-gray-200 dark:border-slate-500">
-                    <p className="text-sm font-medium">{companyRequest.address}</p>
+                    <p className="text-m font-medium">{companyRequest.address}</p>
                   </td>
                   <td className="p-3 border-t border-gray-200 dark:border-slate-500">
                     <ul className="list-disc list-inside">
-                      {companyRequest.admins.map((admin) => (
-                        <li key={admin._id} className="text-sm text-gray-900 dark:text-slate-200">
-                          {admin.firstName} {admin.lastName}
+                        <li className="text-sm text-gray-900 dark:text-slate-200">
+                          {companyRequest.package ? companyRequest.package : 'N/A'}
                         </li>
-                      ))}
+                        <li><b>Payment: </b>{companyRequest.payment === true ? 'Paid' : 'Pending'}</li>
                     </ul>
                   </td>
                   <td className="p-3 border-t border-gray-200 dark:border-slate-500">
-                    <span
+                    <b
                       className={`px-2 py-1 rounded text-sm ${
                         companyRequest.status === 'Approved'
-                          ? 'bg-green-700 text-green-100 dark:bg-green-600 dark:text-green-100'
+                          ? 'text-green-600 dark:text-green-400'
                           : companyRequest.status === 'Rejected'
-                          ? 'bg-red-600 bg-opacity-80 text-red-100 dark:bg-red-600 dark:text-red-100'
-                          : 'bg-blue-700 text-blue-100 dark:bg-blue-600 dark:text-blue-100' // Blue background for Pending status
+                          ? 'text-red-600 dark:text-red-400'
+                          : 'text-blue-600 dark:text-blue-500' // Blue background for Pending status
                       }`}
                     >
                       {companyRequest.status}
-                    </span>
+                    </b>
                   </td>
                 </tr>
               ))}
@@ -330,7 +489,7 @@ const CompanyRequestList = () => {
         <div className="fixed inset-0 z-50 flex justify-center items-center bg-black bg-opacity-50">
           <div className="bg-white dark:bg-slate-800 p-8 rounded-lg shadow-xl w-1/2">
             <div className="flex justify-between items-center">
-              <h3 className="text-2xl font-semibold text-gray-900 dark:text-slate-100">Company Request</h3>
+              <h3 className="text-2xl font-semibold text-gray-600 dark:text-slate-400">Company Request</h3>
               <button onClick={closeModal} className="text-red-500">Close</button>
             </div>
 
@@ -338,9 +497,28 @@ const CompanyRequestList = () => {
               <div className="flex justify-between items-center mt-4">
                 <div>
                   {/* Left section: Name and Address */}
-                  <h4 className="text-xl text-gray-800 dark:text-slate-200">{selectedCompanyRequest.name}</h4>
+                  <div className="flex items-baseline mb-3">
+                    <h2 className="text-2xl font-bold text-slate-700 dark:text-slate-100 mr-4">{selectedCompanyRequest.name}</h2>
+                    <p className="text-slate-700 dark:text-slate-300">
+                      {selectedCompanyRequest.address}
+                    </p>
+                  </div>
                   <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
-                    {selectedCompanyRequest.address}
+                    <strong>Package: </strong>{selectedCompanyRequest.package ? selectedCompanyRequest.package: 'N/A'} | <strong>Payment: </strong>{selectedCompanyRequest.payment === true ? 'Paid' : 'Pending'}
+                  </p>
+                  <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
+                    <strong>Requested Date: </strong>
+                    {selectedCompanyRequest.createdAt ? (
+                      <>
+                        {new Date(selectedCompanyRequest.createdAt).toLocaleDateString('en-US', {
+                          year: 'numeric', month: 'long', day: 'numeric'
+                        })}
+                        {' | '}
+                        <span>{getDaysAgo(selectedCompanyRequest.createdAt)} Days ago</span>
+                      </>
+                    ) : (
+                      'No Date'
+                    )}
                   </p>
                 </div>
                 <div>

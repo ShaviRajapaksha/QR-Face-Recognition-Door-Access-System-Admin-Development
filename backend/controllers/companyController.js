@@ -1,4 +1,6 @@
 const Company = require('../models/Company');
+const User = require('../models/User');
+const AdminUser = require('../models/AdminUser');
 
 // Fetch all companies
 const getCompanies = async (req, res) => {
@@ -79,6 +81,13 @@ const deleteCompany = async (req, res) => {
     if (!company) {
       return res.status(404).json({ error: 'Company not found' });
     }
+    // Delete all related AdminUsers
+    await AdminUser.deleteMany({ company: company._id });
+
+    // Delete all related Users
+    await User.deleteMany({ company: company._id });
+
+    // Now delete the company itself
     await Company.deleteOne({ _id: req.params.id });
     res.json({ message: 'Company deleted successfully' });
   } catch (error) {

@@ -39,6 +39,8 @@ const LoginPage = () => {
       console.error("Login failed:", err);
       if (err.response && err.response.data.error === 'Company is inactive. Cannot log in.') {
         setError("Your company's account is inactive. Please contact support.");
+      } else if (err.response && err.response.data.error === 'Company subscription has expired. Cannot log in.') {
+        setError("Company subscription has expired. Cannot log in.");
       } else {
         setError("Invalid email or password");
       }

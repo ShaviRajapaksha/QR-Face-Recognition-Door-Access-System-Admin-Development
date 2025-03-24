@@ -1,6 +1,6 @@
 const express = require('express');
 const { loginAdminUser, getCurrentAdminUser, updateCurrentAdminUser, changePassword, getAllAdminUsers, getAdminUserById, updateAdminUserById, deleteAdminUserById } = require('../controllers/adminAuthController');
-const { createCompany, createAdminUser,getDoorsByAdmin,getUsersByAdmin, getDoorsHistoryByAdmin  } = require('../controllers/superAdminController');
+const { createCompany, createAdminUser,getDoorsByAdmin,getUsersByAdmin, getDoorsHistoryByAdmin, updateExpirationDate  } = require('../controllers/superAdminController');
 const { getCompaniesWithAdmins, getCompanies, getCompanyById, updateCompany, deleteCompany, addLocation, deleteLocation, checkCompanyNameAndAddressUnique, toggleCompanyStatus } = require('../controllers/companyController');
 const { authMiddleware, roleMiddleware } = require('../middleware/authMiddleware');
 const { toggleCompanyRequestStatus } = require('../controllers/companyRequestController');
@@ -56,6 +56,9 @@ router.get('/companies/:id', authMiddleware, getCompanyById);
 
 // Update a company
 router.put('/companies/:id', authMiddleware, updateCompany);
+
+// Route for updating the expiration date
+router.put('/companies/:companyId/update-expiration', authMiddleware, roleMiddleware(['SuperAdmin']), updateExpirationDate);
 
 // Delete a company
 router.delete('/companies/:id', authMiddleware, deleteCompany);
