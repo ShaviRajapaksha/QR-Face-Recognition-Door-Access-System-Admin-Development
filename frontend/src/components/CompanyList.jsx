@@ -270,7 +270,7 @@ const CompanyList = () => {
 
         {/* Filtering Options */}
         <div className="mb-1 flex gap-4">
-          <p className="py-2 text-gray-400 dark:text-slate-400">Filter by:</p>
+          {/* <p className="py-2 text-gray-400 dark:text-slate-400 px-2">Filter by:</p> */}
           <select
             className="px-2 py-2 rounded dark:bg-slate-700 dark:text-slate-100"
             value={selectedPackage}
@@ -295,7 +295,7 @@ const CompanyList = () => {
 
         {/* Sorting */}
         <div className="flex gap-4 mb-1">
-          <p className="py-2 text-gray-400 dark:text-slate-400">Sort by:</p>
+          {/* <p className="py-2 text-gray-400 dark:text-slate-400 px-2">Sort by:</p> */}
           <button 
             onClick={() => handleSort('name')}
             className=" rounded-lg flex items-center"
