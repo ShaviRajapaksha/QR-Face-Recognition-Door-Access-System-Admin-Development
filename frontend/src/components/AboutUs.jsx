@@ -1,5 +1,11 @@
 import React from 'react';
 import logo from "../assets/logo-round.png";
+import img1 from "../assets/Our Group/Chathura_Dissanayake.jpg";
+import img2 from "../assets/Our Group/Yoosuf_Aathil.jpg";
+import img3 from "../assets/Our Group/Shavindu_Rajapaksha.jpg";
+import img4 from "../assets/Our Group/Mohamed_Afraar.jpg";
+import img5 from "../assets/Our Group/Rashmi_Kavindya.jpeg";
+import nodp from "../assets/Our Group/no-dp.jpg";
 
 const AboutUs = () => {
 
@@ -62,25 +68,36 @@ As part of SLT’s mission to empower Sri Lankan businesses, SecurePass AI offer
         Our mission is to deliver a secure, user-friendly, and efficient room access system that simplifies access management for enterprises. By integrating QR code and facial recognition technology, we aim to help Sri Lankan businesses enhance workplace security, streamline daily operations, and transition to a more modern and digital approach, reducing the dependence on physical tools.
         </p>
 
-        <h3 className="text-lg font-semibold text-gray-800 mb-3 dark:text-slate-100">Meet the Developers</h3>
-      <div className="flex justify-center rounded-full space-x-4 mt-6">
-        {items.map((item, index) => (
-          <div key={index} className="text-center">
-            <img
-              src={item.img}
-              alt={item.text}
-              className="w-36 h-36 object-cover rounded-md shadow-md"
-            />
-            <a 
-              href={item.link} 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="mt-2 text-gray-400 hover:underline text-xs"
-            >
-              {item.text}
-            </a>
-          </div>
-        ))}
+        <h3 className="text-lg font-semibold text-gray-800 mb-3 dark:text-slate-100">Meet Our Team</h3>
+        <div className="flex justify-center space-x-4 mt-6">
+        {[{ img: img1, name: "Chathura Dissanayake", link: "https://www.linkedin.com/in/chathura-dissanayake/" },
+          { img: img2, name: "Yoosuf Aathil", link: "https://www.linkedin.com/in/yoosuf-aathil/" },
+          { img: img3, name: "Shavindu Rajapaksha", link: "http://www.linkedin.com/in/shavindu-rajapaksha-953007223" },
+          { img: img4, name: "Mohamed Afraar", link: "https://www.linkedin.com/in/mohamed-afraar/" }].map((dev, index) => (
+            <div key={index} className="text-center">
+              <img src={dev.img} alt={dev.name} className="w-36 h-36 object-cover rounded-md shadow-md" />
+              <a href={dev.link} target="_blank" rel="noopener noreferrer" className="mt-2 text-gray-500 hover:underline text-xs">
+                {dev.name}
+              </a>
+            </div>
+          ))
+        }
+      </div>
+
+      {/* Second Row */}
+      <div className="flex justify-center space-x-4 mt-6">
+        {[{ img: nodp, name: "Malisha Sandeep", link: "https://www.linkedin.com/in/chathura-dissanayake/" },
+          { img: nodp, name: "Ravindu Rashmika", link: "https://www.linkedin.com/in/yoosuf-aathil/" },
+          { img: img5, name: "Rashmi Kavindya", link: "http://www.linkedin.com/in/shavindu-rajapaksha-953007223" },
+          { img: nodp, name: "Supipi Jayas", link: "https://www.linkedin.com/in/mohamed-afraar/" }].map((dev, index) => (
+            <div key={index} className="text-center">
+              <img src={dev.img} alt={dev.name} className="w-36 h-36 object-cover rounded-md shadow-md" />
+              <a href={dev.link} target="_blank" rel="noopener noreferrer" className="mt-2 text-gray-500 hover:underline text-xs">
+                {dev.name}
+              </a>
+            </div>
+          ))
+        }
       </div>
 
     </div>
