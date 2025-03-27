@@ -57,9 +57,24 @@ const sendRegistrationEmail = async (email, password) => {
 };
 
 const createCompany = async (req, res) => {
-  const { name, address } = req.body;
+  const { name, address, package } = req.body;
+  if (!name || !address || !package) {
+    return res.status(400).json({ error: 'Missing required fields' });
+  }
+  let expiredDate;
+  const today = new Date();
+
+  if (package === '7days') {
+    expiredDate = new Date(today);
+    expiredDate.setDate(today.getDate() + 8);
+  } else if (package === '30daysLimited' || package === '30daysLimitedTrial') {
+    expiredDate = new Date(today);
+    expiredDate.setDate(today.getDate() + 31);
+  } else {
+    return res.status(400).json({ error: 'Invalid package type' });
+  }
   try {
-    const company = new Company({ name, address });
+    const company = new Company({ name, address, package, expiredDate });
     await company.save();
     res.status(201).json(company);
   } catch (error) {
@@ -70,6 +85,20 @@ const createCompany = async (req, res) => {
 const createAdminUser = async (req, res) => {
   const { firstName, lastName, email, password, companyId } = req.body;
   try {
+    const company = await Company.findById(companyId);
+    
+    if (!company) {
+      return res.status(404).json({ error: 'Company not found' });
+    }
+
+    // If the company's package is '30daysLimited', check the number of admins
+    if (company.package === '7days') {
+      const adminCount = await AdminUser.countDocuments({ company: companyId });
+
+      if (adminCount >= 3) {
+        return res.status(400).json({ error: 'Cannot create more than 3 admins for a 30daysLimited package' });
+      }
+    }
     const hashedPassword = await bcrypt.hash(password, 10);
     const adminUser = new AdminUser({
       firstName,
@@ -81,8 +110,7 @@ const createAdminUser = async (req, res) => {
     });
     await adminUser.save();
 
-    // Add the admin user to the company
-    const company = await Company.findById(companyId);
+    // Add the admin user to the company's admins array
     company.admins.push(adminUser._id);
     await company.save();
 
@@ -135,6 +163,118 @@ const getDoorsHistoryByAdmin = async (req, res) => {
   }
 };
 
+
+const getAllRecentAccess = async (req, res) => {
+  try {
+    // Find recent access records with full population
+    const recentAccess = await History.find()
+      .sort({ entryTime: -1 })
+      .limit(100)
+      .populate({
+        path: 'user',
+        model: 'User',
+        select: 'firstName lastName email'
+      })
+      .populate({
+        path: 'company',
+        model: 'Company',
+        select: 'name address locations'
+      });
+
+    // Filter out records with null or undefined references
+    const validAccess = recentAccess.filter(record => 
+      record.user && record.company
+    );
+
+    // If no valid records found
+    if (validAccess.length === 0) {
+      return res.status(404).json({ 
+        message: 'No valid recent access records found',
+        data: [] 
+      });
+    }
+
+    // Transform data with comprehensive null checks
+    const formattedAccess = validAccess.map(record => ({
+      _id: record._id,
+      doorCode: record.doorCode || 'N/A',
+      entryTime: record.entryTime,
+      exitTime: record.exitTime || null,
+      location: record.location || 'Unknown',
+      roomName: record.roomName || 'Unspecified',
+      user: {
+        _id: record.user?._id || null,
+        firstName: record.user?.firstName || 'Unknown',
+        lastName: record.user?.lastName || '',
+        email: record.user?.email || 'No email'
+      },
+      company: {
+        _id: record.company?._id || null,
+        name: record.company?.name || 'Unknown Company',
+        address: record.company?.address || 'No Address',
+        locations: record.company?.locations || []
+      }
+    }));
+
+    res.status(200).json(formattedAccess);
+  } catch (error) {
+    console.error('Error in getAllRecentAccess:', {
+      message: error.message,
+      stack: error.stack,
+      line: error.stack?.split('\n')[1]
+    });
+
+    res.status(500).json({ 
+      error: 'Internal Server Error',
+      message: 'Unable to fetch recent access records',
+      details: process.env.NODE_ENV === 'development' ? error.message : null
+    });
+  }
+};
+
+
+const getAllUsers = async (req, res) => {
+  try {
+    const users = await User.find()
+      .populate('company', 'name')
+      .populate({
+        path: 'admin',
+        select: 'firstName lastName', // Changed from 'name' to 'firstName lastName'
+      })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // Optionally format the admin name before sending response
+    const formattedUsers = users.map(user => ({
+      ...user,
+      admin: user.admin ? {
+        ...user.admin,
+        name: `${user.admin.firstName} ${user.admin.lastName}`
+      } : null
+    }));
+
+    res.status(200).json(formattedUsers);
+  } catch (error) {
+    console.error('Error fetching users:', error);
+    res.status(500).json({ error: 'Failed to fetch users' });
+  }
+};
+
+const getAllDoors = async (req, res) => {
+  try {
+    const doors = await Door.find()
+      .populate('company', 'name')
+      .populate('admin', 'firstName lastName')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.status(200).json(doors);
+  } catch (error) {
+    console.error('Error fetching doors:', error);
+    res.status(500).json({ error: 'Failed to fetch doors' });
+  }
+};
+
 const getUsersByAdmin = async (req, res) => {
   try {
     const users = await User.find({ admin: req.params.adminId });
@@ -144,4 +284,50 @@ const getUsersByAdmin = async (req, res) => {
     res.status(500).json({ error: 'Error fetching users' });
   }
 };
-module.exports = { createCompany, createAdminUser,getDoorsByAdmin, getUsersByAdmin,getDoorsHistoryByAdmin };
+
+const updateExpirationDate = async (req, res) => {
+  const { companyId } = req.params; // Get the company ID from the request parameters
+  const today = new Date();
+
+  try {
+    // Find the company by ID
+    const company = await Company.findById(companyId);
+    if (!company) {
+      return res.status(404).json({ error: 'Company not found' });
+    }
+
+    let newExpiredDate;
+
+    // Check if today is greater than the expired date
+    if (today > company.expiredDate) {
+      // If the current date is past the expiration date
+      if (company.package === '7days') {
+        newExpiredDate = new Date(today);
+        newExpiredDate.setDate(today.getDate() + 8); // Set to today + 8 days
+      } else if (company.package === '30daysLimited' || company.package === '30daysUnlimited') {
+        newExpiredDate = new Date(today);
+        newExpiredDate.setDate(today.getDate() + 31); // Set to today + 31 days
+      }
+    } else {
+      // If today is less than or equal to the expired date
+      if (company.package === '7days') {
+        newExpiredDate = new Date(company.expiredDate); // Use the existing expired date
+        newExpiredDate.setDate(newExpiredDate.getDate() + 8); // Set to existing expired date + 8 days
+      } else if (company.package === '30daysLimited' || company.package === '30daysUnlimited') {
+        newExpiredDate = new Date(company.expiredDate); // Use the existing expired date
+        newExpiredDate.setDate(newExpiredDate.getDate() + 31); // Set to existing expired date + 31 days
+      }
+    }
+
+    // Update the company's expired date
+    company.expiredDate = newExpiredDate;
+    await company.save();
+
+    res.status(200).json({ message: 'Expiration date updated successfully', expiredDate: newExpiredDate });
+  } catch (error) {
+    console.error('Error updating expiration date:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+module.exports = { createCompany, createAdminUser,getDoorsByAdmin, getUsersByAdmin,getDoorsHistoryByAdmin, updateExpirationDate, getAllRecentAccess, getAllUsers,getAllDoors};

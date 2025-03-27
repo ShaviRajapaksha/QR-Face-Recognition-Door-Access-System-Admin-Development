@@ -1,6 +1,6 @@
 import axios from 'axios';
 import React, { useEffect, useState } from 'react';
-import { FaList, FaTh } from 'react-icons/fa'; // Import icons
+import { FaList, FaTh, FaCalendarDay, FaLongArrowAltUp, FaLongArrowAltDown, FaSortAlphaUp, FaSortAlphaDown } from 'react-icons/fa'; // Import icons
 import { useNavigate } from 'react-router-dom';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -9,13 +9,18 @@ const CompanyList = () => {
   const [companies, setCompanies] = useState([]);
   const [filteredCompanies, setFilteredCompanies] = useState([]);
   const [showModal, setShowModal] = useState(false);
-  const [newCompany, setNewCompany] = useState({ name: '', address: '' });
+  const [newCompany, setNewCompany] = useState({ name: '', address: '', package: '' });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [viewMode, setViewMode] = useState('grid'); // State for view mode
   const [currentPage, setCurrentPage] = useState(0); // State for current page
   const [searchQuery, setSearchQuery] = useState(''); // State for search query
+  const [selectedPackage, setSelectedPackage] = useState(''); // New state for package filter
+  const [selectedStatus, setSelectedStatus] = useState(''); // New state for status filter
+  const [sortOrder, setSortOrder] = useState('desc')
+  const [sortBy, setSortBy] = useState('createdAt');
   const navigate = useNavigate();
+  const [value, setValue] = useState('null');
 
   const companiesPerPage = 12;
   const totalPages = Math.ceil(filteredCompanies.length / companiesPerPage);
@@ -41,19 +46,62 @@ const CompanyList = () => {
   }, []);
 
   useEffect(() => {
-    // Filter companies based on the search query
+    let filtered = companies;
+  
+    // Filter based on search query
     if (searchQuery) {
-      const filtered = companies.filter(
+      filtered = filtered.filter(
         (company) =>
           company.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           company.address.toLowerCase().includes(searchQuery.toLowerCase())
       );
-      setFilteredCompanies(filtered);
-    } else {
-      setFilteredCompanies(companies); // If no search query, show all companies
     }
-  }, [searchQuery, companies]);
+  
+    // Filter based on selected package
+    if (selectedPackage) {
+      filtered = filtered.filter((company) => company.package === selectedPackage);
+    }
+  
+    // Filter based on selected status
+    if (selectedStatus) {
+      filtered = filtered.filter((company) => company.status === selectedStatus);
+    }
+  
+    // Apply sorting
+    const sorted = sortCompanies(filtered);
+    setFilteredCompanies(sorted);
+  
+  }, [searchQuery, selectedPackage, selectedStatus, companies, sortBy, sortOrder]);
+  
 
+  const sortCompanies = (filteredCompanies) => {
+    const sortedCompanies = [...filteredCompanies];  // Make a copy of the filtered companies array
+
+    sortedCompanies.sort((a, b) => {
+      if (sortBy === 'name') {
+        return sortOrder === 'asc'
+          ? a.name.localeCompare(b.name)  // Sort by name in ascending order
+          : b.name.localeCompare(a.name); // Sort by name in descending order
+      } else if (sortBy === 'createdAt') {
+        return sortOrder === 'asc'
+          ? new Date(a.createdAt) - new Date(b.createdAt)  // Sort by created date in ascending order
+          : new Date(b.createdAt) - new Date(a.createdAt); // Sort by created date in descending order
+      }
+      return 0;
+    });
+
+    return sortedCompanies;
+  };
+
+  const handleSort = (column) => {
+    if (sortBy === column) {
+      setSortOrder((prevOrder) => (prevOrder === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(column);
+      setSortOrder('asc'); // Default to ascending order for new column
+    }
+  };  
+  
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setNewCompany({ ...newCompany, [name]: value });
@@ -66,7 +114,7 @@ const CompanyList = () => {
       const checkResponse = await axios.get(
         "/api/admin/companies/check-name-address-update",
         {
-          params: { name: newCompany.name, address: newCompany.address },
+          params: { name: newCompany.name, address: newCompany.address, package: newCompany.package },
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -84,7 +132,7 @@ const CompanyList = () => {
         },
       });
       setCompanies([...companies, response.data]);
-      setNewCompany({ name: '', address: '' });
+      setNewCompany({ name: '', address: '', package: '' });
       setShowModal(false);
       setError('');
       toast.success('Company created successfully');
@@ -219,7 +267,61 @@ const CompanyList = () => {
             className={`ml-2 cursor-pointer text-2xl ${viewMode === 'list' ? 'text-blue-500 dark:text-blue-400' : 'text-gray-500 dark:text-slate-400'} hover:text-blue-600`}
           />
         </div>
-        <div className="flex items-center gap-2">
+
+        {/* Filtering Options */}
+        <div className="mb-1 flex gap-4">
+          {/* <p className="py-2 text-gray-400 dark:text-slate-400 px-2">Filter by:</p> */}
+          <select
+            className="px-2 py-2 rounded dark:bg-slate-700 dark:text-slate-100"
+            value={selectedPackage}
+            onChange={(e) => setSelectedPackage(e.target.value)}
+          >
+            <option value="">All Packages</option>
+            <option value="7days">7 Days Trial</option>
+            <option value="30daysLimited">30 Days Limited</option>
+            <option value="30daysUnlimited">30 Days Unlimited</option>
+          </select>
+
+          <select
+            className="px-2 py-2 rounded dark:bg-slate-700 dark:text-slate-100"
+            value={selectedStatus}
+            onChange={(e) => setSelectedStatus(e.target.value)}
+          >
+            <option value="">All Statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>         
+        </div>
+
+        {/* Sorting */}
+        <div className="flex gap-4 mb-1">
+          {/* <p className="py-2 text-gray-400 dark:text-slate-400 px-2">Sort by:</p> */}
+          <button 
+            onClick={() => handleSort('name')}
+            className=" rounded-lg flex items-center"
+              >
+            {sortBy === 'name' && sortOrder === 'asc' ? (
+              <FaSortAlphaDown className="ml-1 text-blue-500 text-3xl" />
+            ) : sortBy === 'name' && sortOrder === 'desc' ? (
+              <FaSortAlphaUp className="ml-1 text-blue-500 text-3xl" />
+            ) : (
+              <FaSortAlphaDown className="ml-1 text-gray-400 text-3xl" />
+            )}
+          </button>
+          
+          <button
+            onClick={() => handleSort('createdAt')}
+            className="rounded-lg flex items-center"
+              >
+            {sortBy === 'createdAt' && sortOrder === 'asc' ? (
+              <FaLongArrowAltDown className="text-blue-500 text-3xl" />
+            ) : sortBy === 'createdAt' && sortOrder === 'desc' ? (
+              <FaLongArrowAltUp className="text-blue-500 text-3xl" />
+            ) : (
+              <FaLongArrowAltDown className="text-transparent text-3xl" />
+            )}
+            <FaCalendarDay className={sortBy === 'createdAt' ? 'text-blue-500 text-2xl' : 'text-gray-400 text-2xl'} />
+          </button>
           <input
             type="text"
             value={searchQuery}
@@ -234,6 +336,7 @@ const CompanyList = () => {
             Create Company
           </button>
         </div>
+        
       </div>
       {error && <p className="text-red-500">{error}</p>}
       {success && <p className="text-green-500">{success}</p>}
@@ -252,23 +355,40 @@ const CompanyList = () => {
                 }
               }}
             >
-            <div className="flex py-1 justify-between items-center text-slate-700 dark:text-gray-200 mb-2">
-              <div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-slate-100">{company.name}</h3>
-              <p className="text-gray-600 dark:text-gray-400">{company.address}</p>
+              <div className="flex py-1 justify-between items-center text-slate-700 dark:text-gray-200 mb-2">
+                <div>
+                  <h3 className="text-xl font-semibold text-gray-900 dark:text-slate-100">{company.name}</h3>
+                  <p className="text-gray-600 dark:text-gray-400">{company.address}</p>
+                </div>
+                <span
+                  className={`px-2 py-1 rounded text-sm ${
+                    company.status === 'active'
+                      ? 'bg-green-700 text-green-100 dark:bg-green-600 dark:text-green-100'
+                      : 'bg-red-600 bg-opacity-80 text-red-100 dark:bg-red-600 dark:text-red-100'
+                  }`}
+                >
+                  {company.status === 'active' ? 'Active' : 'Inactive'}
+                </span>
               </div>
-              <span
-                className={`px-2 py-1 rounded text-sm ${
-                  company.status === 'active'
-                    ? 'bg-green-700 text-green-100 dark:bg-green-600 dark:text-green-100'
-                    : 'bg-red-600 bg-opacity-80 text-red-100 dark:bg-red-600 dark:text-red-100'
-                }`}
-              >
-                {company.status === 'active' ? 'Active' : 'Inactive'}
-              </span>
-
-            </div>
-              {StatusToggle({ company, handleToggleStatus })}
+              <p className="text-gray-600 dark:text-gray-400 flex justify-between items-center w-full">
+                <span>
+                  {company.package} | {company.expiredDate ? (
+                    <>
+                      {new Date(company.expiredDate) > new Date() ? (
+                        <strong>Expires: </strong>
+                      ) : (
+                        <strong>Expired at: </strong>
+                      )}
+                      {new Date(company.expiredDate).toLocaleDateString('en-US', {
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric'
+                      })}
+                    </>
+                  ) : 'No Expiration Date'}
+                </span>
+                {StatusToggle({ company, handleToggleStatus })}
+              </p>
             </div>
           ))}
         </div>
@@ -279,7 +399,7 @@ const CompanyList = () => {
               <tr className="text-left bg-gray-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-gray-300 dark:border-slate-400">
                 <th className="p-4">Name</th>
                 <th className="p-4">Address</th>
-                <th className="p-4">Admins</th>
+                <th className="p-4">Package</th>
                 <th className="p-4">Status</th>
               </tr>
             </thead>
@@ -296,18 +416,28 @@ const CompanyList = () => {
                   }}
                 >
                   <td className="p-3 border-t border-gray-200 dark:border-slate-500">
-                    <p className="text-sm font-medium">{company.name}</p>
+                    <p className="text-m font-medium"><strong>{company.name}</strong></p>
                   </td>
                   <td className="p-3 border-t border-gray-200 dark:border-slate-500">
-                    <p className="text-sm font-medium">{company.address}</p>
+                    <p className="text-m font-medium">{company.address}</p>
                   </td>
                   <td className="p-3 border-t border-gray-200 dark:border-slate-500">
                     <ul className="list-disc list-inside">
-                      {company.admins.map((admin) => (
-                        <li key={admin._id} className="text-sm text-gray-900 dark:text-slate-200">
-                          {admin.firstName} {admin.lastName}
-                        </li>
-                      ))}
+                      <li className="text-sm font-small">{company.package}</li>
+                      <li className="text-sm font-small">{company.expiredDate ? (
+                    <>
+                      {new Date(company.expiredDate) > new Date() ? (
+                        <b>Expires: </b>
+                      ) : (
+                        <b>Expired at: </b>
+                      )}
+                      {new Date(company.expiredDate).toLocaleDateString('en-US', {
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric'
+                      })}
+                    </>
+                  ) : 'No Expiration Date'}</li>
                     </ul>
                   </td>
                   <td className="p-3 border-t border-gray-200 dark:border-slate-500">
@@ -364,6 +494,44 @@ const CompanyList = () => {
           <div className="bg-white dark:bg-slate-700 p-6 rounded-lg shadow-lg w-96">
             <h2 className="text-xl font-semibold dark:text-slate-100 text-gray-800 mb-4">Create Company</h2>
             <form onSubmit={handleCreateCompany}>
+            <div className="flex space-x-4">
+              <label htmlFor="7days" className="cursor-pointer">
+              <input
+                type="radio"
+                id="7days"
+                name="package"
+                value="7days"
+                checked={newCompany.package === '7days'}
+                onChange={() => setNewCompany({ ...newCompany, package: '7days' })}  // Update state correctly
+                className="rounded text-blue-600"
+              />
+                <span className="text-white">7 Days Trail</span>
+              </label>
+              <label htmlFor="30daysLimited" className="cursor-pointer">
+              <input
+                type="radio"
+                id="30daysLimited"
+                name="package"
+                value="30daysLimited"
+                checked={newCompany.package === '30daysLimited'}
+                onChange={() => setNewCompany({ ...newCompany, package: '30daysLimited' })}  // Update state correctly
+                className="rounded text-blue-600"
+              />
+                <span className="text-white">30 Days Limited</span>
+              </label>
+              <label htmlFor="30daysUnlimited" className="cursor-pointer">
+              <input
+                type="radio"
+                id="30daysUnlimited"
+                name="package"
+                value="30daysUnlimited"
+                checked={newCompany.package === '30daysUnlimited'}
+                onChange={() => setNewCompany({ ...newCompany, package: '30daysUnlimited' })}  // Update state correctly
+                className="rounded text-blue-600"
+              />
+                <span className="text-white">30 Days Unlimited</span>
+              </label>
+            </div>
               <div className="mb-4">
                 <label className="block mb-2 dark:text-slate-200 text-gray-700">Name</label>
                 <input

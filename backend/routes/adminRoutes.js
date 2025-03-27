@@ -1,6 +1,6 @@
 const express = require('express');
 const { loginAdminUser, getCurrentAdminUser, updateCurrentAdminUser, changePassword, getAllAdminUsers, getAdminUserById, updateAdminUserById, deleteAdminUserById } = require('../controllers/adminAuthController');
-const { createCompany, createAdminUser,getDoorsByAdmin,getUsersByAdmin, getDoorsHistoryByAdmin  } = require('../controllers/superAdminController');
+const { createCompany, createAdminUser,getDoorsByAdmin,getUsersByAdmin, getDoorsHistoryByAdmin, updateExpirationDate, getAllRecentAccess, getAllUsers ,getAllDoors} = require('../controllers/superAdminController');
 const { getCompaniesWithAdmins, getCompanies, getCompanyById, updateCompany, deleteCompany, addLocation, deleteLocation, checkCompanyNameAndAddressUnique, toggleCompanyStatus } = require('../controllers/companyController');
 const { authMiddleware, roleMiddleware } = require('../middleware/authMiddleware');
 const { toggleCompanyRequestStatus } = require('../controllers/companyRequestController');
@@ -26,6 +26,13 @@ router.get('/admin-users/:adminId/doors', authMiddleware, roleMiddleware(['Super
 
 //fetch
 router.get('/admin-users/:adminId/recentaccess', authMiddleware, roleMiddleware(['SuperAdmin']), getDoorsHistoryByAdmin);
+
+router.get('/recent-access', authMiddleware, roleMiddleware(['SuperAdmin']), getAllRecentAccess);
+
+// Add this to your admin routes file
+router.get('/all-users', authMiddleware, roleMiddleware(['SuperAdmin']), getAllUsers);
+
+router.get('/all-doors', authMiddleware, roleMiddleware(['SuperAdmin']), getAllDoors);
 
 // Update an admin user by ID
 router.put('/admin-users/:id', authMiddleware, updateAdminUserById);
@@ -56,6 +63,9 @@ router.get('/companies/:id', authMiddleware, getCompanyById);
 
 // Update a company
 router.put('/companies/:id', authMiddleware, updateCompany);
+
+// Route for updating the expiration date
+router.put('/companies/:companyId/update-expiration', authMiddleware, roleMiddleware(['SuperAdmin']), updateExpirationDate);
 
 // Delete a company
 router.delete('/companies/:id', authMiddleware, deleteCompany);

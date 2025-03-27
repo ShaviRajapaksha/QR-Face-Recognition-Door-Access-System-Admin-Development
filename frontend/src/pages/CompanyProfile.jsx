@@ -135,6 +135,59 @@ const [accessRecords, setAccessRecords] = useState([]);
     }
   };
 
+  const handleUpdateExpiration = async () => {
+    if (!company) return;
+  
+    const today = new Date();
+    const expiredDate = new Date(company.expiredDate);
+    let newExpiredDate;
+  
+    // Check if today is greater than or less than the expired date
+    if (today > expiredDate) {
+      // If the current date is past the expiration date
+      if (company.package === "7days") {
+        newExpiredDate = new Date(today);
+        newExpiredDate.setDate(today.getDate() + 8); // Set to today + 8 days
+      } else if (company.package === "30daysLimited" || company.package === "30daysUnlimited") {
+        newExpiredDate = new Date(today);
+        newExpiredDate.setDate(today.getDate() + 31); // Set to today + 31 days
+      }
+    } else {
+      // If the current date is before or equal to the expiration date
+      if (company.package === "7days") {
+        newExpiredDate = new Date(today);
+        newExpiredDate.setDate(today.getDate() + 8); // Set to today + 8 days
+      } else if (company.package === "30daysLimited" || company.package === "30daysUnlimited") {
+        newExpiredDate = new Date(today);
+        newExpiredDate.setDate(today.getDate() + 31); // Set to today + 31 days
+      }
+    }
+  
+    try {
+      const token = localStorage.getItem("token");
+      await axios.put(`/api/admin/companies/${company._id}/update-expiration`, { expiredDate: newExpiredDate }, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        withCredentials: true,
+      });
+  
+      // Refetch the updated company details
+      const response = await axios.get(`/api/admin/companies/${company._id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        withCredentials: true,
+      });
+      setCompany(response.data); // Update the state with the new data
+  
+      toast.success("Expiration date updated successfully!");
+    } catch (err) {
+      console.error("Error updating expiration date:", err);
+      setError(err.message);
+    }
+  };
+
   const handleCloseDeleteModal = () => {
     setIsDeleteModalOpen(false);
   };
@@ -215,16 +268,17 @@ const [accessRecords, setAccessRecords] = useState([]);
       });
   
       setCompany(updatedCompanyResponse.data); // Update the company data with the new admin
-      setIsModalVisible(false);
     } catch (err) {
       console.error("Error creating admin user:", err);
       if (err.response) {
-        setError(`Failed to create admin user: ${err.response.data.message || err.response.statusText}`);
+        const errorMessage = err.response.data.error || err.response.data.message || err.response.statusText;
+        toast.error(`${errorMessage}`);
       } else {
         setError("An error occurred, please try again later.");
       }
       setSuccess('');
     }
+    setIsModalVisible(false);
   };
 
   const handleEmailChange = async (e) => {
@@ -262,7 +316,24 @@ const [accessRecords, setAccessRecords] = useState([]);
       setIsEmailUnique(false);
       setEmailError('An error occurred while checking the email');
     }
-  };     
+  };
+
+  const daysLeft = company && company.expiredDate
+  ? Math.floor((new Date(company.expiredDate) - Date.now()) / (1000 * 60 * 60 * 24))
+  : null;
+
+
+  const getExpirationClass = (days) => {
+    if (days <= 1) {
+      return 'text-red-600'; // Red color for "Expired" or "1 day left"
+    } else if (days <= 3) {
+      return 'text-red-500'; // Red color for "3 days left", "2 days left"
+    } else if (days <= 10) {
+      return 'text-yellow-500'; // Yellow color for "10 days left", "9 days left", etc.
+    } else {
+      return 'text-green-500'; // Green color for anything greater than 10 days
+    }
+  };
   
   if (loading) return <Spinner />;
   if (error) return <p>Error: {error}</p>;
@@ -283,11 +354,39 @@ const [accessRecords, setAccessRecords] = useState([]);
               {/* Company Profile and Details */}
               <div className="flex items-center">
                 <div className="ml-4">
-                  <h2 className="text-2xl font-bold text-slate-700 dark:text-slate-100 mb-3">
-                    {company.name}
-                  </h2>
+                  <div className="flex items-baseline mb-5">
+                    <h2 className="text-2xl font-bold text-slate-700 dark:text-slate-100 mr-4">
+                      {company.name}
+                    </h2>
+                    <p className="text-slate-700 dark:text-slate-300">
+                      {company.address}
+                    </p>
+                  </div>
                   <p className="text-slate-700 dark:text-slate-300 mb-2">
-                    <strong>Address:</strong> {company.address}
+                    <strong>Created Date: </strong> 
+                    {company && company.createdAt ? new Date(company.createdAt).toLocaleDateString('en-US', {
+                      year: 'numeric', month: 'long', day: 'numeric'
+                    }) : 'No Date'}
+                  </p>
+                  <p className="text-slate-700 dark:text-slate-300 mb-2">
+                    <strong>Subcribed Package: </strong>
+                    {company.package ? company.package : 'N/A'}
+                  </p>
+                  <p className="text-slate-700 dark:text-slate-300 mb-2">
+                    <strong>Expiration Date: </strong>
+                    {company && company.expiredDate ? (
+                      <>
+                        {new Date(company.expiredDate).toLocaleDateString('en-US', {
+                          year: 'numeric', month: 'long', day: 'numeric'
+                        })} | 
+                        <span className={getExpirationClass(daysLeft)}>
+                          {daysLeft > 0 
+                            ? ` ${daysLeft} days to expire`
+                            : <b> Expired</b>
+                          }
+                        </span>
+                      </>
+                    ) : 'No expiration date available'}
                   </p>
                 </div>
               </div>
@@ -305,6 +404,12 @@ const [accessRecords, setAccessRecords] = useState([]);
                   className="bg-red-500 text-white py-2 px-4 rounded hover:bg-red-600"
                 >
                   Delete Company
+                </button>
+                <button
+                  onClick={handleUpdateExpiration}
+                  className="bg-yellow-500 text-white py-2 px-4 rounded hover:bg-yellow-600"
+                >
+                  Update Expiration
                 </button>
               </div>
             </div>

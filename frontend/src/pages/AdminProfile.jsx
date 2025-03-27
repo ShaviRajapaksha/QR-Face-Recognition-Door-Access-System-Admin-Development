@@ -31,8 +31,8 @@ const AdminProfile = () => {
   const [doors, setDoors] = useState([]);
   const [users, setUsers] = useState([]);
   const [isSaveButtonVisible, setIsSaveButtonVisible] = useState(false);
-  const [emailUnique, setEmailUnique] = useState(null);
-  const [emailError, setEmailError] = useState("");
+  const [emailUnique, setEmailUnique] = useState(true);
+  const [emailError, setEmailError] = useState(null);
   const [initialAdminData, setInitialAdminData] = useState(null);
 
   useEffect(() => {
@@ -144,7 +144,6 @@ const AdminProfile = () => {
     } catch (err) {
       console.error("Error updating admin:", err);
       toast.error("Failed to update admin information. Please try again.");
-      setError(err.message);
     }
   };
 
@@ -189,23 +188,31 @@ const AdminProfile = () => {
         console.error("User ID is not set, skipping email uniqueness check");
         return; // Don't proceed with email check if userId is undefined
       }
-  
-      try {
-        const token = localStorage.getItem("token");
-        const response = await axios.get(
-          `/api/users/check-email-update?email=${value}&userId=${formData.userId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-            withCredentials: true,
-          }
-        );
-        setEmailUnique(response.data.isUnique);
-        setEmailError(response.data.isUnique ? "" : "Email already taken");
-      } catch (error) {
-        console.error("Error checking email uniqueness", error);
-        setEmailUnique(null);
+    
+      if (value.includes('@')) {
+        setEmailError("");
+        try {
+          const token = localStorage.getItem("token");
+          const response = await axios.get(
+            `/api/users/check-email-update?email=${value}&userId=${formData.userId}`,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+              withCredentials: true,
+            }
+          );
+        
+          setEmailUnique(response.data.isUnique);
+          setEmailError(response.data.isUnique ? "" : "Email already taken");
+        } catch (error) {
+          console.error("Error checking email uniqueness", error);
+          setEmailUnique(null);
+          setEmailError("Failed to check email uniqueness");
+        }
+      } else {
+        setEmailError("Please enter a valid email address");
+        setEmailUnique(false);
       }
     }
     const isModified = (
@@ -215,7 +222,7 @@ const AdminProfile = () => {
       formData.companyId !== initialAdminData.companyId ||
       formData.password !== ""
     );
-    setIsSaveButtonVisible(isModified);
+    setIsSaveButtonVisible(isModified && !emailError && emailUnique);
   };
 
   if (loading) return <Spinner />;
