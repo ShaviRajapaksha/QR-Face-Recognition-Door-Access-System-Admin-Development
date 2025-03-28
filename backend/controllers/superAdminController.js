@@ -110,6 +110,7 @@ const createAdminUser = async (req, res) => {
     await adminUser.save();
 
     // Add the admin user to the company's admins array
+    // Add the admin user to the company's admins array
     company.admins.push(adminUser._id);
     await company.save();
 
@@ -159,6 +160,118 @@ const getDoorsHistoryByAdmin = async (req, res) => {
   } catch (error) {
     console.log(error);
     res.status(500).json({ error: 'Error fetching recent access doors' });
+  }
+};
+
+
+const getAllRecentAccess = async (req, res) => {
+  try {
+    // Find recent access records with full population
+    const recentAccess = await History.find()
+      .sort({ entryTime: -1 })
+      .limit(100)
+      .populate({
+        path: 'user',
+        model: 'User',
+        select: 'firstName lastName email'
+      })
+      .populate({
+        path: 'company',
+        model: 'Company',
+        select: 'name address locations'
+      });
+
+    // Filter out records with null or undefined references
+    const validAccess = recentAccess.filter(record => 
+      record.user && record.company
+    );
+
+    // If no valid records found
+    if (validAccess.length === 0) {
+      return res.status(404).json({ 
+        message: 'No valid recent access records found',
+        data: [] 
+      });
+    }
+
+    // Transform data with comprehensive null checks
+    const formattedAccess = validAccess.map(record => ({
+      _id: record._id,
+      doorCode: record.doorCode || 'N/A',
+      entryTime: record.entryTime,
+      exitTime: record.exitTime || null,
+      location: record.location || 'Unknown',
+      roomName: record.roomName || 'Unspecified',
+      user: {
+        _id: record.user?._id || null,
+        firstName: record.user?.firstName || 'Unknown',
+        lastName: record.user?.lastName || '',
+        email: record.user?.email || 'No email'
+      },
+      company: {
+        _id: record.company?._id || null,
+        name: record.company?.name || 'Unknown Company',
+        address: record.company?.address || 'No Address',
+        locations: record.company?.locations || []
+      }
+    }));
+
+    res.status(200).json(formattedAccess);
+  } catch (error) {
+    console.error('Error in getAllRecentAccess:', {
+      message: error.message,
+      stack: error.stack,
+      line: error.stack?.split('\n')[1]
+    });
+
+    res.status(500).json({ 
+      error: 'Internal Server Error',
+      message: 'Unable to fetch recent access records',
+      details: process.env.NODE_ENV === 'development' ? error.message : null
+    });
+  }
+};
+
+
+const getAllUsers = async (req, res) => {
+  try {
+    const users = await User.find()
+      .populate('company', 'name')
+      .populate({
+        path: 'admin',
+        select: 'firstName lastName', // Changed from 'name' to 'firstName lastName'
+      })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // Optionally format the admin name before sending response
+    const formattedUsers = users.map(user => ({
+      ...user,
+      admin: user.admin ? {
+        ...user.admin,
+        name: `${user.admin.firstName} ${user.admin.lastName}`
+      } : null
+    }));
+
+    res.status(200).json(formattedUsers);
+  } catch (error) {
+    console.error('Error fetching users:', error);
+    res.status(500).json({ error: 'Failed to fetch users' });
+  }
+};
+
+const getAllDoors = async (req, res) => {
+  try {
+    const doors = await Door.find()
+      .populate('company', 'name')
+      .populate('admin', 'firstName lastName')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.status(200).json(doors);
+  } catch (error) {
+    console.error('Error fetching doors:', error);
+    res.status(500).json({ error: 'Failed to fetch doors' });
   }
 };
 
