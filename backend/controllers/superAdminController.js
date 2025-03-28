@@ -317,4 +317,4 @@ const updateExpirationDate = async (req, res) => {
   }
 };
 
-module.exports = { createCompany, createAdminUser,getDoorsByAdmin, getUsersByAdmin,getDoorsHistoryByAdmin, updateExpirationDate };
+module.exports = { createCompany, createAdminUser,getDoorsByAdmin, getUsersByAdmin,getDoorsHistoryByAdmin, updateExpirationDate, getAllRecentAccess, getAllUsers, getAllDoors };
