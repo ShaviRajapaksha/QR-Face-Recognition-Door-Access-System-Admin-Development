@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import "react-toastify/dist/ReactToastify.css";
 
-const DoorSection = ({ doors, setDoors }) => {
+const DoorSection = ({ doors, setDoors, companyPackage }) => {
   const [currentPage, setCurrentPage] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -10,16 +10,16 @@ const DoorSection = ({ doors, setDoors }) => {
   const navigate = useNavigate();
 
   // Filter doors based on the search query and status filter
-  const filteredDoors = doors.filter((door) => {
+  const filteredDoors = (doors || []).filter((door) => {
     const matchesSearchQuery =
       door.roomName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       door.doorCode.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatusFilter =
       statusFilter === 'All' || door.status === statusFilter;
-
+  
     return matchesSearchQuery && matchesStatusFilter;
   });
-
+  
   // Calculate total pages after filtering
   const totalPages = Math.ceil(filteredDoors.length / itemsPerPage);
 
@@ -56,6 +56,8 @@ const DoorSection = ({ doors, setDoors }) => {
     setCurrentPage(0); // Reset to the first page when filtering
   };
 
+  const isAddButtonDisabled = companyPackage === 'Starter' && filteredDoors.length >= 20;
+
   return (
     <div className="p-4 border dark:border-none rounded-lg shadow-sm bg-white dark:bg-slate-600">
       {/* Search and Add Button */}
@@ -80,15 +82,13 @@ const DoorSection = ({ doors, setDoors }) => {
             <option value="Active">Active</option>
             <option value="Inactive">Inactive</option>
       </select>
-
-        <button
-          className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-          onClick={() => navigate('/create-door')}
-        >
-          Add new Door
-        </button>
-
-
+      <button
+        className={`px-4 py-2 rounded ${isAddButtonDisabled ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-700'}`}
+        onClick={() => navigate('/create-door')}
+        disabled={isAddButtonDisabled}
+      >
+        Add new Door
+      </button>
       </div>
        
       </div>

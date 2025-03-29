@@ -122,6 +122,7 @@ const AdminList = () => {
       setIsModalVisible(false);
     } catch (err) {
       setError('Failed to create admin user');
+      toast.error("Failed to create admin user. Please try again.");
       setSuccess('');
     }
   };
@@ -348,7 +349,7 @@ const AdminList = () => {
               className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
               required
             >
-              <option value="">Select a company</option>
+              <option disabled value="">Select a company</option>
               {companies.map((company) => (
                 <option key={company._id} value={company._id}>
                   {company.name}

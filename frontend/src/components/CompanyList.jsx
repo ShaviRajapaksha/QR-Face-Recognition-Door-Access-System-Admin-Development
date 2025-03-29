@@ -277,9 +277,9 @@ const CompanyList = () => {
             onChange={(e) => setSelectedPackage(e.target.value)}
           >
             <option value="">All Packages</option>
-            <option value="7days">7 Days Trial</option>
-            <option value="30daysLimited">30 Days Limited</option>
-            <option value="30daysUnlimited">30 Days Unlimited</option>
+            <option value="Starter">Starter</option>
+            <option value="Essential">Essential</option>
+            <option value="Premium">Premium</option>
           </select>
 
           <select
@@ -495,41 +495,41 @@ const CompanyList = () => {
             <h2 className="text-xl font-semibold dark:text-slate-100 text-gray-800 mb-4">Create Company</h2>
             <form onSubmit={handleCreateCompany}>
             <div className="flex space-x-4">
-              <label htmlFor="7days" className="cursor-pointer">
+              <label htmlFor="Starter" className="cursor-pointer">
               <input
                 type="radio"
-                id="7days"
+                id="Starter"
                 name="package"
-                value="7days"
-                checked={newCompany.package === '7days'}
-                onChange={() => setNewCompany({ ...newCompany, package: '7days' })}  // Update state correctly
+                value="Starter"
+                checked={newCompany.package === 'Starter'}
+                onChange={() => setNewCompany({ ...newCompany, package: 'Starter' })}  // Update state correctly
                 className="rounded text-blue-600"
               />
-                <span className="text-white">7 Days Trail</span>
+                <span className="text-white">Starter Plan</span>
               </label>
-              <label htmlFor="30daysLimited" className="cursor-pointer">
+              <label htmlFor="Essential" className="cursor-pointer">
               <input
                 type="radio"
-                id="30daysLimited"
+                id="Essential"
                 name="package"
-                value="30daysLimited"
-                checked={newCompany.package === '30daysLimited'}
-                onChange={() => setNewCompany({ ...newCompany, package: '30daysLimited' })}  // Update state correctly
+                value="Essential"
+                checked={newCompany.package === 'Essential'}
+                onChange={() => setNewCompany({ ...newCompany, package: 'Essential' })}  // Update state correctly
                 className="rounded text-blue-600"
               />
-                <span className="text-white">30 Days Limited</span>
+                <span className="text-white">Essential Plan</span>
               </label>
-              <label htmlFor="30daysUnlimited" className="cursor-pointer">
+              <label htmlFor="Premium" className="cursor-pointer">
               <input
                 type="radio"
-                id="30daysUnlimited"
+                id="Premium"
                 name="package"
-                value="30daysUnlimited"
-                checked={newCompany.package === '30daysUnlimited'}
-                onChange={() => setNewCompany({ ...newCompany, package: '30daysUnlimited' })}  // Update state correctly
+                value="Premium"
+                checked={newCompany.package === 'Premium'}
+                onChange={() => setNewCompany({ ...newCompany, package: 'Premium' })}  // Update state correctly
                 className="rounded text-blue-600"
               />
-                <span className="text-white">30 Days Unlimited</span>
+                <span className="text-white">Premium Plan</span>
               </label>
             </div>
               <div className="mb-4">
