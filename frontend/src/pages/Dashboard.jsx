@@ -10,7 +10,8 @@ import Sidebar from "../components/Sidebar";
 
 const Dashboard = () => {
   const userRole = localStorage.getItem('role'); // Assuming you store the role in localStorage
-
+  const [expireDate, setExpireDate] = useState(null);
+  const [expireColor, setExpireColor] = useState("");
   const [growthData, setGrowthData] = useState({
     userGrowth: [],
     companyGrowth: [],
@@ -37,6 +38,62 @@ const Dashboard = () => {
     };
 
     fetchGrowthData();
+  }, []);
+
+  useEffect(() => {
+    const fetchAdminAndCompanyDetails = async () => {
+      try {
+        const token = localStorage.getItem('token');
+
+        // Fetch the logged-in admin user's data
+        const userResponse = await fetch(`/api/admin/me`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          withCredentials: true,
+        });
+
+        const userData = await userResponse.json();
+        localStorage.setItem("userId", userData.company._id); // Store user ID in localStorage
+        // Fetch the company associated with the logged-in user
+        if (userData && userData.company) {
+          const companyResponse = await fetch(`/api/admin/companies/${userData.company._id}`, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            withCredentials: true,
+          });
+
+          const companyData = await companyResponse.json();
+          const expirationDate = companyData.expiredDate ? new Date(companyData.expiredDate) : null;
+          if (expirationDate) {
+            const currentDate = new Date();
+            const timeDifference = expirationDate - currentDate;
+            const daysToExpire = Math.ceil(timeDifference / (1000 * 3600 * 24)); // Convert milliseconds to days
+            if (daysToExpire <= 1) {
+              setExpireDate(`Expires in ${daysToExpire} day.`);
+              setExpireColor('text-red-600'); // Red color for "Expired" or "1 day left"
+            } else if (daysToExpire <= 3) {
+              setExpireDate(`Expires in ${daysToExpire} days.`);
+              setExpireColor('text-red-500'); // Red color for "3 days left", "2 days left"
+            } else if (daysToExpire <= 10) {
+              setExpireDate(`Expires in ${daysToExpire} days.`);
+              setExpireColor('text-yellow-500'); // Yellow color for "10 days left", "9 days left", etc.
+            } else {
+              setExpireDate(`Expires in ${daysToExpire} days.`);
+              setExpireColor('text-green-500'); // Green color for anything greater than 10 days
+            }
+          } else {
+            setExpireDate("Not Available");
+            setExpireColor('text-gray-500');
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching admin or company data:", error);
+      }
+    };
+
+    fetchAdminAndCompanyDetails();
   }, []);
 
   return (
@@ -66,6 +123,9 @@ const Dashboard = () => {
           {userRole !== 'SuperAdmin' && (
             <div>
               <div>
+              <p className={`${expireColor} text-gray-600 font-bold text-2xl text-right`}>
+                {expireDate !== null ? expireDate : "Loading..."}
+              </p>
                 <CollectionCounts />
               </div>
               {/* Access Requests Section */}

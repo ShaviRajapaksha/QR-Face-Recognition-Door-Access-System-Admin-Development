@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FaBuilding, FaCheckCircle, FaCommentAlt, FaDoorOpen, FaUsers, FaUserShield } from "react-icons/fa";
+import { FaBuilding, FaCheckCircle, FaCommentAlt, FaDoorOpen, FaUsers, FaUserShield, FaClock, FaBan, FaDonate } from "react-icons/fa";
 
 const DashboardMetrics = () => {
   const [metrics, setMetrics] = useState({
@@ -9,6 +9,9 @@ const DashboardMetrics = () => {
     totalDoorsCount:(null),
     totalHistoriesCount:(null),
     totalMessagesCount:(null),
+    totalPendingRequestCount:(null),
+    totalRejectedRequestCount:(null),
+    totalPaidRequestCount:(null),
   });
 
   useEffect(() => {
@@ -104,6 +107,41 @@ const DashboardMetrics = () => {
         </div>
 
     </div>
+
+      <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Total Payment Pending Request */}
+        <div className="p-4 bg-white dark:bg-slate-600 dark:text-slate-200 rounded-lg shadow-md flex items-center gap-4">
+          <div className="text-yellow-500 text-3xl">
+            <FaClock />
+          </div>
+          <div>
+            <h3 className="text-gray-600 dark:text-slate-300 text-sm">Total Payment Pending Request</h3>
+            <p className="text-2xl font-bold">{metrics.totalPendingRequestCount !== null ? metrics.totalPendingRequestCount : "Loading..."}</p>
+          </div>
+        </div>
+        
+        {/* Total Paid Request */}
+        <div className="p-4 bg-white dark:bg-slate-600 dark:text-slate-200 rounded-lg shadow-md flex items-center gap-4">
+          <div className="text-pink-500 text-3xl">
+            <FaDonate />
+          </div>
+          <div>
+            <h3 className="text-gray-600 dark:text-slate-300 text-sm">Total Paid Request</h3>
+            <p className="text-2xl font-bold">{metrics.totalPaidRequestCount !== null ? metrics.totalPaidRequestCount : "Loading..."}</p>
+           </div>
+        </div>
+
+        {/* Total Rejected Request */}
+        <div className="p-4 bg-white dark:bg-slate-600 dark:text-slate-200 rounded-lg shadow-md flex items-center gap-4">
+          <div className="text-red-500 text-3xl">
+            <FaBan />
+          </div>
+          <div>
+            <h3 className="text-gray-600 dark:text-slate-300 text-sm">Total Rejected Request</h3>
+            <p className="text-2xl font-bold">{metrics.totalRejectedRequestCount !== null ? metrics.totalRejectedRequestCount : "Loading..."}</p>
+           </div>
+        </div>
+      </div>
     </div>
   );
 };

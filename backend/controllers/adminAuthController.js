@@ -14,6 +14,10 @@ const loginAdminUser = async (req, res) => {
     if (user.company && user.company.status === 'inactive') {
       return res.status(403).json({ error: 'Company is inactive. Cannot log in.' });
     }
+
+    if (user.company && user.company.expiredDate && new Date(user.company.expiredDate) <= new Date()) {
+      return res.status(403).json({ error: 'Company subscription has expired. Cannot log in.' });
+    }
     
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
@@ -59,7 +63,7 @@ const getAdminUserById = async (req, res) => {
 
 const updateAdminUserById = async (req, res) => {
   try {
-    const { firstName, lastName, email, companyId } = req.body;
+    const { firstName, lastName, email, companyId, password } = req.body;
     const user = await AdminUser.findById(req.params.id);
 
     if (!user) {
@@ -70,6 +74,10 @@ const updateAdminUserById = async (req, res) => {
     if (lastName) user.lastName = lastName;
     if (email) user.email = email;
     if (companyId) user.company = companyId;
+    if (password) {
+      const salt = await bcrypt.genSalt(12);  // You can adjust the salt rounds
+      user.password = await bcrypt.hash(password, salt);
+    }
 
     await user.save();
     res.json(user);

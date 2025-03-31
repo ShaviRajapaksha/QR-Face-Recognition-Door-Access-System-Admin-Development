@@ -10,6 +10,8 @@ import Header from "../components/Header";
 import Modal from "../components/Modal";
 import Sidebar from "../components/Sidebar";
 import Spinner from "../components/Spinner";
+import { FaCheckCircle, FaTimesCircle } from "react-icons/fa";
+import { BiError } from "react-icons/bi";
 
 const AdminProfile = () => {
   const { id } = useParams();
@@ -28,7 +30,10 @@ const AdminProfile = () => {
   const [companies, setCompanies] = useState([]);
   const [doors, setDoors] = useState([]);
   const [users, setUsers] = useState([]);
-
+  const [isSaveButtonVisible, setIsSaveButtonVisible] = useState(false);
+  const [emailUnique, setEmailUnique] = useState(true);
+  const [emailError, setEmailError] = useState(null);
+  const [initialAdminData, setInitialAdminData] = useState(null);
 
   useEffect(() => {
     const fetchAdmin = async () => {
@@ -41,11 +46,14 @@ const AdminProfile = () => {
           withCredentials: true,
         });
         setAdmin(response.data);
+        setInitialAdminData(response.data);
         setFormData({
           firstName: response.data.firstName,
           lastName: response.data.lastName,
           email: response.data.email,
           companyId: response.data.company ? response.data.company._id : "",
+          userId: response.data._id,
+          password: "",
         });
         setLoading(false);
       } catch (err) {
@@ -120,12 +128,22 @@ const AdminProfile = () => {
         },
         withCredentials: true,
       });
-      setAdmin(formData);
+      const response = await axios.get(`/api/admin/admin-users/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        withCredentials: true,
+      });
+  
+      // Update the state with the newly fetched admin data
+      setAdmin(response.data);
+      setInitialAdminData(response.data);
+  
       setIsEditModalOpen(false);
       toast.success("Admin information updated successfully!");
     } catch (err) {
       console.error("Error updating admin:", err);
-      setError(err.message);
+      toast.error("Failed to update admin information. Please try again.");
     }
   };
 
@@ -158,12 +176,53 @@ const AdminProfile = () => {
     setIsDeleteModalOpen(false);
   };
 
-  const handleChange = (e) => {
+  const handleChange = async (e) => {
     const { name, value } = e.target;
     setFormData((prevData) => ({
       ...prevData,
       [name]: value,
     }));
+
+    if (name === "email") {
+      if (!formData.userId) {
+        console.error("User ID is not set, skipping email uniqueness check");
+        return; // Don't proceed with email check if userId is undefined
+      }
+    
+      if (value.includes('@')) {
+        setEmailError("");
+        try {
+          const token = localStorage.getItem("token");
+          const response = await axios.get(
+            `/api/users/check-email-update?email=${value}&userId=${formData.userId}`,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+              withCredentials: true,
+            }
+          );
+        
+          setEmailUnique(response.data.isUnique);
+          setEmailError(response.data.isUnique ? "" : "Email already taken");
+        } catch (error) {
+          console.error("Error checking email uniqueness", error);
+          setEmailUnique(null);
+          setEmailError("Failed to check email uniqueness");
+        }
+      } else {
+        setEmailError("Please enter a valid email address");
+        setEmailUnique(false);
+      }
+    }
+    const isModified = (
+      formData.firstName !== initialAdminData.firstName ||
+      formData.lastName !== initialAdminData.lastName ||
+      formData.email !== initialAdminData.email ||
+      formData.companyId !== initialAdminData.companyId ||
+      formData.password !== ""
+    );
+    setIsSaveButtonVisible(isModified && !emailError && emailUnique);
   };
 
   if (loading) return <Spinner />;
@@ -257,7 +316,7 @@ const AdminProfile = () => {
                 className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
               />
             </div>
-            <div className="mb-4">
+            <div className="mb-4 relative">
               <label className="block text-slate-700 dark:text-slate-200">
                 Email
               </label>
@@ -268,6 +327,20 @@ const AdminProfile = () => {
                 onChange={handleChange}
                 className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
               />
+              {emailUnique !== null && (
+                <span className="absolute right-3 top-10 transform -translate-y-1/2 text-lg">
+                  {emailUnique ? (
+                    <FaCheckCircle className="text-green-500" />
+                  ) : (
+                    <FaTimesCircle className="text-red-500" />
+                  )}
+                </span>
+              )}
+              {emailError && (
+                <p className="text-red-500 mt-1 flex items-center">
+                  <BiError className="mr-1" /> {emailError}
+                </p>
+              )}
             </div>
             <div className="mb-4">
               <label className="block text-slate-700 dark:text-slate-200">
@@ -287,6 +360,19 @@ const AdminProfile = () => {
                 ))}
               </select>
             </div>
+            <div className="mb-4">
+              <label className="block text-gray-700 dark:text-slate-200">
+                Password
+              </label>
+              <input
+                type="password"
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                placeholder='********'
+                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2  dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
+              />
+            </div>
             <div className="flex justify-end gap-2">
               <button
                 onClick={handleCloseEditModal}
@@ -296,7 +382,12 @@ const AdminProfile = () => {
               </button>
               <button
                 onClick={handleSave}
-                className="bg-blue-500 text-white px-4 py-2 rounded"
+                className={`w-20 px-4 py-2 rounded ${
+                  !isSaveButtonVisible 
+                    ? "bg-gray-400 cursor-not-allowed"
+                    : "bg-blue-500 text-white"
+                }`}
+                disabled={!isSaveButtonVisible } // Disable submit if email is not unique
               >
                 Save
               </button>

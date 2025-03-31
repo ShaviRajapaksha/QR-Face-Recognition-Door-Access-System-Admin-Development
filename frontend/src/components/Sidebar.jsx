@@ -6,7 +6,11 @@ import {
   FaSignOutAlt,
   FaUser,
   FaUserFriends,
+  FaPlug,
+  FaCcVisa ,
+  FaFileAlt
 } from "react-icons/fa";
+import { MdOutlinePayment } from "react-icons/md";
 import { NavLink, useNavigate } from "react-router-dom";
 import logo from "../assets/logo.png";
 import { clearAuthData } from '../utils/auth';
@@ -79,6 +83,18 @@ const Sidebar = () => {
                   <FaDoorOpen /> Doors
                 </NavLink>
               </li>
+              <li>
+                <NavLink
+                  to="/payments"
+                  className={({ isActive }) =>
+                    isActive
+                      ? " text-blue-600 flex items-center gap-4 dark:text-blue-400"
+                      : "text-gray-600 flex items-center gap-2 dark:text-slate-400"
+                  }
+                >
+                  <MdOutlinePayment  /> payments
+                </NavLink>
+              </li>
               {/* <li>
                 <NavLink
                   to="/settings"
@@ -117,6 +133,30 @@ const Sidebar = () => {
                   }
                 >
                   <FaUser /> Admins
+                </NavLink>
+              </li>
+              <li>
+                <NavLink
+                  to="/request"
+                  className={({ isActive }) =>
+                    isActive
+                      ? " text-blue-600 flex items-center gap-4 dark:text-blue-400"
+                  : "text-gray-600 flex items-center gap-2 dark:text-slate-400"
+                  }
+                >
+                  <FaPlug /> Requests
+                </NavLink>
+              </li>
+              <li>
+                <NavLink
+                  to="/audit-logs"
+                  className={({ isActive }) =>
+                    isActive
+                      ? " text-blue-600 flex items-center gap-4 dark:text-blue-400"
+                  : "text-gray-600 flex items-center gap-2 dark:text-slate-400"
+                  }
+                >
+                  <FaFileAlt /> Audit Logs
                 </NavLink>
               </li>
             </>

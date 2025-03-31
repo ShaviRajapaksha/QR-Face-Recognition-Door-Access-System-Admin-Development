@@ -27,6 +27,7 @@ const LoginPage = () => {
       });
       localStorage.setItem("token", response.data.token);
       localStorage.setItem("role", response.data.role);
+      
       if (response.data.company) {
         localStorage.setItem("companyName", response.data.company); 
       }
@@ -39,6 +40,8 @@ const LoginPage = () => {
       console.error("Login failed:", err);
       if (err.response && err.response.data.error === 'Company is inactive. Cannot log in.') {
         setError("Your company's account is inactive. Please contact support.");
+      } else if (err.response && err.response.data.error === 'Company subscription has expired. Cannot log in.') {
+        setError("Company subscription has expired. Cannot log in.");
       } else {
         setError("Invalid email or password");
       }
