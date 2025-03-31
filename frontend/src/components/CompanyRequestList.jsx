@@ -18,12 +18,14 @@ const CompanyRequestList = () => {
   const [selectedAdmins, setSelectedAdmins] = useState([]);
   const [filters, setFilters] = useState({
     status: '',
-    package: '',
+    packageType: '',
     payment: '',
   });
   const [sortDirection, setSortDirection] = useState('desc');
   const [sort, setSort] = useState('date');  // Sort by name by default
   const navigate = useNavigate();
+  const [trialRequest, setTrialRequest] = useState([]);
+
   const companyRequestsPerPage = 12;
   const totalPages = Math.ceil(filteredCompanyRequests.length / companyRequestsPerPage);
 
@@ -44,6 +46,30 @@ const CompanyRequestList = () => {
       }
     };
 
+    const fetchTrialRequests = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const response = await axios.get("/api/guest/trial-requests", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          withCredentials: true,
+        });
+        if (response.data && response.data.data && Array.isArray(response.data.data)) {
+          setTrialRequest(response.data.data);  // Correctly set the data array from the API response
+        } else {
+          console.error("API response does not contain valid data:", response.data);
+          setError("Invalid response structure.");
+        }
+    
+        console.log("Trial Requests:", response.data);
+      } catch (error) {
+        console.error("Error fetching Trial Requests:", error);
+        setError("Failed to fetch trial requests. Please try again.");
+      }
+    };
+
+    fetchTrialRequests();
     fetchCompanyRequests();
   }, []);
 
@@ -64,8 +90,8 @@ const CompanyRequestList = () => {
       filtered = filtered.filter((companyRequest) => companyRequest.status === filters.status);
     }
 
-    if (filters.package) {
-      filtered = filtered.filter((companyRequest) => companyRequest.package === filters.package);
+    if (filters.packageType) {
+      filtered = filtered.filter((companyRequest) => companyRequest.packageType === filters.packageType);
     }
 
     if (filters.payment) {
@@ -127,10 +153,10 @@ const CompanyRequestList = () => {
   const StatusToggle = ({ companyRequest, handleButtonStatus }) => {
     return (
       <div className="flex items-center mt-4 space-x-4">
-        <button disabled={companyRequest.payment === false}
+        <button disabled={companyRequest.payment === false || companyRequest.status === 'Approved'}
           onClick={() => handleButtonStatus(companyRequest._id, 'Approve')}
           className={`px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50 ${
-            companyRequest.payment === false
+            companyRequest.payment === false || companyRequest.status === 'Approved'
               ? 'bg-gray-400 cursor-not-allowed' // Disabled styles
               : 'bg-green-600 text-white hover:bg-green-700'
           }`}
@@ -138,9 +164,13 @@ const CompanyRequestList = () => {
           Approve
         </button>
 
-        <button
+        <button disabled={companyRequest.status === 'Rejected' || companyRequest.status === 'Approved'}
           onClick={() => handleButtonStatus(companyRequest._id, 'Reject')}
-          className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50"
+          className={`px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50 ${
+            companyRequest.status === 'Rejected' || companyRequest.status === 'Approved'
+              ? 'bg-gray-400 cursor-not-allowed' // Disabled styles
+              : 'bg-red-600 text-white hover:bg-red-700'
+          }`}
         >
           Reject
         </button>
@@ -246,20 +276,18 @@ const CompanyRequestList = () => {
   );
 
   return (
-    <div className="p-4 border dark:border-none rounded-lg shadow-sm bg-white dark:bg-slate-600" aria-hidden={showModal}>
+    <><div className="p-4 border dark:border-none rounded-lg shadow-sm bg-white dark:bg-slate-600" aria-hidden={showModal}>
       <ToastContainer />
       <div className="flex justify-between items-center mb-4">
         <div className="flex items-center gap-4">
           <FaTh
             aria-label="Grid View"
             onClick={() => setViewMode('grid')}
-            className={`cursor-pointer text-2xl ${viewMode === 'grid' ? 'text-blue-500 dark:text-blue-400' : 'text-gray-500 dark:text-slate-400'} hover:text-blue-600`}
-          />
+            className={`cursor-pointer text-2xl ${viewMode === 'grid' ? 'text-blue-500 dark:text-blue-400' : 'text-gray-500 dark:text-slate-400'} hover:text-blue-600`} />
           <FaList
             aria-label="List View"
             onClick={() => setViewMode('list')}
-            className={`ml-2 cursor-pointer text-2xl ${viewMode === 'list' ? 'text-blue-500 dark:text-blue-400' : 'text-gray-500 dark:text-slate-400'} hover:text-blue-600`}
-          />
+            className={`ml-2 cursor-pointer text-2xl ${viewMode === 'list' ? 'text-blue-500 dark:text-blue-400' : 'text-gray-500 dark:text-slate-400'} hover:text-blue-600`} />
         </div>
         {/* Filters */}
         <div className="mb-1 flex gap-4">
@@ -275,7 +303,7 @@ const CompanyRequestList = () => {
             <option value="Pending">Pending</option>
             <option value="Rejected">Rejected</option>
           </select>
-          
+
           <select
             name="payment"
             value={filters.payment}
@@ -286,24 +314,24 @@ const CompanyRequestList = () => {
             <option value="paid">Paid</option>
             <option value="pending">Pending</option>
           </select>
-          
+
           <select
-            name="package"
-            value={filters.package}
+            name="packageType"
+            value={filters.packageType}
             onChange={handleFilterChange}
             className="px-2 py-2 rounded dark:bg-slate-700 dark:text-slate-100"
           >
             <option value="">All Packages</option>
-            <option value="7days">7days</option>
+            <option value="Starter">Starter</option>
+            <option value="Essential">Essential</option>
             <option value="Premium">Premium</option>
-            <option value="Enterprise">Enterprise</option>
           </select>
         </div>
 
         {/* Sorting */}
         <div className="flex gap-4 mb-1">
           <p className="py-2 text-gray-400 dark:text-slate-400">Sort by:</p>
-          <button 
+          <button
             onClick={() => handleSortChange('name')}
             className=" rounded-lg flex items-center"
           >
@@ -319,7 +347,7 @@ const CompanyRequestList = () => {
             )}
           </button>
 
-          <button 
+          <button
             onClick={() => handleSortChange('date')}
             className="rounded-lg flex items-center"
           >
@@ -339,11 +367,10 @@ const CompanyRequestList = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by name or address"
-            className="border dark:border-none px-4 py-2 rounded w-80 dark:bg-slate-700 dark:text-slate-100"
-          />
+            className="border dark:border-none px-4 py-2 rounded w-80 dark:bg-slate-700 dark:text-slate-100" />
         </div>
       </div>
-      
+
       {error && <p className="text-red-500">{error}</p>}
       {success && <p className="text-green-500">{success}</p>}
       {viewMode === 'grid' ? (
@@ -351,18 +378,17 @@ const CompanyRequestList = () => {
           {currentCompanyRequests.map((companyRequest) => (
             <div
               key={companyRequest._id}
-              className={`p-4 border dark:border-none rounded-lg shadow-sm ${
-                companyRequest.status === 'Approved'
+              className={`p-4 border dark:border-none rounded-lg shadow-sm ${companyRequest.status === 'Approved'
                   ? 'bg-slate-50 dark:bg-slate-700'
                   : companyRequest.status === 'Rejected'
-                  ? 'bg-red-50 dark:bg-red-950 dark:bg-opacity-30'
-                  : 'bg-blue-50 dark:bg-blue-950 dark:bg-opacity-30' // Blue background for Pending status
-              }`}
+                    ? 'bg-red-50 dark:bg-red-950 dark:bg-opacity-30'
+                    : 'bg-blue-50 dark:bg-blue-950 dark:bg-opacity-30' // Blue background for Pending status
+                }`}
               onClick={(e) => {
                 if (!e.target.closest('select')) {
                   handleTileClick(companyRequest._id);
                 }
-              }}
+              } }
             >
               <div className="flex py-1 justify-between items-center text-slate-700 dark:text-gray-200 mb-2">
                 <div>
@@ -370,22 +396,21 @@ const CompanyRequestList = () => {
                   <p className="text-gray-600 dark:text-gray-400">{companyRequest.address}</p>
                 </div>
                 <span
-                  className={`px-2 py-1 rounded text-sm ${
-                    companyRequest.status === 'Approved'
+                  className={`px-2 py-1 rounded text-sm ${companyRequest.status === 'Approved'
                       ? 'bg-green-700 text-green-100 dark:bg-green-600 dark:text-green-100'
                       : companyRequest.status === 'Rejected'
-                      ? 'bg-red-600 bg-opacity-80 text-red-100 dark:bg-red-600 dark:text-red-100'
-                      : 'bg-blue-700 text-blue-100 dark:bg-blue-600 dark:text-blue-100' // Blue background for Pending status
-                  }`}
+                        ? 'bg-red-600 bg-opacity-80 text-red-100 dark:bg-red-600 dark:text-red-100'
+                        : 'bg-blue-700 text-blue-100 dark:bg-blue-600 dark:text-blue-100' // Blue background for Pending status
+                    }`}
                 >
                   {companyRequest.status}
                 </span>
               </div>
               <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
-                {companyRequest.package ? companyRequest.package : 'N/A' } | Payment: {companyRequest.payment === true ?
+                {companyRequest.packageType ? companyRequest.packageType : 'N/A'} | Payment: {companyRequest.payment === true ?
                   'Paid' : 'Pending'} | {companyRequest.createdAt ? new Date(companyRequest.createdAt).toLocaleDateString('en-US', {
                     year: 'numeric', month: 'short', day: 'numeric'
-                    }) : 'No Date'}                  
+                  }) : 'No Date'}
               </p>
             </div>
           ))}
@@ -410,7 +435,7 @@ const CompanyRequestList = () => {
                     if (!e.target.closest('select')) {
                       handleTileClick(companyRequest._id);
                     }
-                  }}
+                  } }
                 >
                   <td className="p-3 border-t border-gray-200 dark:border-slate-500">
                     <p className="text-m font-medium"><strong>{companyRequest.name}</strong></p>
@@ -420,21 +445,20 @@ const CompanyRequestList = () => {
                   </td>
                   <td className="p-3 border-t border-gray-200 dark:border-slate-500">
                     <ul className="list-disc list-inside">
-                        <li className="text-sm text-gray-900 dark:text-slate-200">
-                          {companyRequest.package ? companyRequest.package : 'N/A'}
-                        </li>
-                        <li><b>Payment: </b>{companyRequest.payment === true ? 'Paid' : 'Pending'}</li>
+                      <li className="text-sm text-gray-900 dark:text-slate-200">
+                        {companyRequest.packageType ? companyRequest.packageType : 'N/A'}
+                      </li>
+                      <li><b>Payment: </b>{companyRequest.payment === true ? 'Paid' : 'Pending'}</li>
                     </ul>
                   </td>
                   <td className="p-3 border-t border-gray-200 dark:border-slate-500">
                     <b
-                      className={`px-2 py-1 rounded text-sm ${
-                        companyRequest.status === 'Approved'
+                      className={`px-2 py-1 rounded text-sm ${companyRequest.status === 'Approved'
                           ? 'text-green-600 dark:text-green-400'
                           : companyRequest.status === 'Rejected'
-                          ? 'text-red-600 dark:text-red-400'
-                          : 'text-blue-600 dark:text-blue-500' // Blue background for Pending status
-                      }`}
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-blue-600 dark:text-blue-500' // Blue background for Pending status
+                        }`}
                     >
                       {companyRequest.status}
                     </b>
@@ -449,11 +473,9 @@ const CompanyRequestList = () => {
         <button
           onClick={handlePrev}
           disabled={currentPage === 0}
-          className={`px-4 py-2 rounded ${
-            currentPage === 0
+          className={`px-4 py-2 rounded ${currentPage === 0
               ? 'bg-gray-200 text-gray-400 dark:bg-slate-500 cursor-not-allowed'
-              : 'bg-blue-600 dark:bg-slate-800 text-white hover:bg-blue-700'
-          }`}
+              : 'bg-blue-600 dark:bg-slate-800 text-white hover:bg-blue-700'}`}
         >
           Previous
         </button>
@@ -462,11 +484,9 @@ const CompanyRequestList = () => {
             <button
               key={index}
               onClick={() => handlePageClick(index)}
-              className={`px-3 py-1 rounded ${
-                currentPage === index
+              className={`px-3 py-1 rounded ${currentPage === index
                   ? 'bg-blue-700 dark:bg-slate-800 text-white'
-                  : 'bg-gray-200 dark:bg-slate-500 text-gray-600 hover:bg-gray-300'
-              }`}
+                  : 'bg-gray-200 dark:bg-slate-500 text-gray-600 hover:bg-gray-300'}`}
             >
               {index + 1}
             </button>
@@ -475,11 +495,9 @@ const CompanyRequestList = () => {
         <button
           onClick={handleNext}
           disabled={currentPage === totalPages - 1}
-          className={`px-4 py-2 rounded ${
-            currentPage === totalPages - 1
+          className={`px-4 py-2 rounded ${currentPage === totalPages - 1
               ? 'bg-gray-200 text-gray-400 dark:bg-slate-500 cursor-not-allowed'
-              : 'bg-blue-600 dark:bg-slate-800 text-white hover:bg-blue-700'
-          }`}
+              : 'bg-blue-600 dark:bg-slate-800 text-white hover:bg-blue-700'}`}
         >
           Next
         </button>
@@ -504,7 +522,7 @@ const CompanyRequestList = () => {
                     </p>
                   </div>
                   <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
-                    <strong>Package: </strong>{selectedCompanyRequest.package ? selectedCompanyRequest.package: 'N/A'} | <strong>Payment: </strong>{selectedCompanyRequest.payment === true ? 'Paid' : 'Pending'}
+                    <strong>Package: </strong>{selectedCompanyRequest.packageType ? selectedCompanyRequest.packageType : 'N/A'} | <strong>Payment: </strong>{selectedCompanyRequest.payment === true ? 'Paid' : 'Pending'}
                   </p>
                   <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
                     <strong>Requested Date: </strong>
@@ -548,8 +566,7 @@ const CompanyRequestList = () => {
                               type="checkbox"
                               id={`select-admin-${admin._id}`}
                               onChange={(e) => handleSelectAdmin(admin._id, e.target.checked)}
-                              checked={selectedAdmins.includes(admin._id)}
-                            />
+                              checked={selectedAdmins.includes(admin._id)} />
                           </td>
                         </tr>
                       ))}
@@ -562,6 +579,79 @@ const CompanyRequestList = () => {
         </div>
       )}
     </div>
+    
+    <div className="p-4 border dark:border-none rounded-lg shadow-sm bg-white dark:bg-slate-600">
+  <h2 className="text-xl font-semibold dark:text-slate-100 mb-4">Trial Request</h2>
+
+  {/* Table */}
+  <div>
+    <table className="w-full mt-4 bg-white dark:bg-slate-700 shadow-md rounded-lg overflow-hidden">
+      <thead>
+        <tr className="text-left bg-gray-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-gray-300 dark:border-slate-400">
+          <th className="p-4">Company Name</th>
+          <th className="p-4">Address</th>
+          <th className="p-4">User</th>
+          <th className="p-4">Email</th>
+          <th className="p-4">Created At</th>
+        </tr>
+      </thead>
+      <tbody>
+            {trialRequest.length > 0 ? (
+              trialRequest.map((request, index) => (
+                <tr key={index} className="hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  <td className="p-3 border-t border-gray-400 dark:border-slate-500">{request.companyName}</td>
+                  <td className="p-3 border-t border-gray-400 dark:border-slate-500">{request.address}</td>
+                  <td className="p-3 border-t border-gray-400 dark:border-slate-500">
+                    {request.firstName && request.lastName ? `${request.firstName} ${request.lastName}` : 'Unknown User'}
+                  </td>
+                  <td className="p-3 border-t border-gray-400 dark:border-slate-500">{request.email}</td>
+                  <td className="p-3 border-t border-gray-400 dark:border-slate-500">
+                    {new Date(request.createdAt).toLocaleString()}
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan="5" className="p-4 text-center text-gray-500">No trial requests available.</td>
+              </tr>
+            )}
+          </tbody>
+    </table>
+  </div>
+
+  {/* Pagination Controls */}
+  <div className="flex justify-between items-center mt-4">
+    <button
+      onClick={handlePrev}
+      disabled={currentPage === 0}
+      className={`px-4 py-2 rounded ${currentPage === 0 ? 'bg-gray-200 text-gray-400 dark:bg-slate-500 cursor-not-allowed' : 'bg-blue-600 dark:bg-slate-800 text-white hover:bg-blue-700'}`}
+    >
+      Previous
+    </button>
+
+    {/* Page Numbers */}
+    <div className="flex gap-2">
+      {Array.from({ length: totalPages }).map((_, index) => (
+        <button
+          key={index}
+          onClick={() => handlePageClick(index)}
+          className={`px-3 py-1 rounded ${currentPage === index ? 'bg-blue-700 dark:bg-slate-800 text-white' : 'bg-gray-200 dark:bg-slate-500 dark:text-gray-100 text-gray-600 hover:bg-gray-300'}`}
+        >
+          {index + 1}
+        </button>
+      ))}
+    </div>
+
+    <button
+      onClick={handleNext}
+      disabled={currentPage === totalPages - 1}
+      className={`px-4 py-2 rounded ${currentPage === totalPages - 1 ? 'bg-gray-200 text-gray-400 dark:bg-slate-500 cursor-not-allowed' : 'bg-blue-600 dark:bg-slate-800 text-white hover:bg-blue-700'}`}
+    >
+      Next
+    </button>
+  </div>
+</div>
+</>
   );
 };
 

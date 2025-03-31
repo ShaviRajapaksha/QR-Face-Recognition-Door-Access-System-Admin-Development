@@ -6,10 +6,13 @@ const {
 const CompanyRequest = require('../../models/CompanyRequest');
 const Company = require('../../models/Company');
 const AdminUser = require('../../models/AdminUser');
+const bcrypt = require('bcrypt');
 
 jest.mock('../../models/CompanyRequest');
 jest.mock('../../models/Company');
 jest.mock('../../models/AdminUser');
+jest.mock('../../models/payment');
+jest.mock('bcrypt');
 jest.mock('../../controllers/EmailController', () => ({
   sendRegistrationEmail: jest.fn()
 }));
@@ -83,9 +86,8 @@ describe('Company Request Controller', () => {
           lastName: 'User',
           email: 'admin@test.com'
         }],
-        packageType: '30daysLimited',
-        status: 'Pending',
-        save: jest.fn().mockResolvedValue({ status: 'Approved' })
+        packageType: 'Premium',
+        status: 'Pending'
       };
 
       req.params = { id: 'requestId' };
@@ -94,33 +96,49 @@ describe('Company Request Controller', () => {
         selectedAdmins: ['adminId']
       };
 
-      CompanyRequest.findById = jest.fn().mockResolvedValue(mockRequest);
-      
+      bcrypt.hash = jest.fn().mockResolvedValue('hashedPassword');
+
+      CompanyRequest.findById = jest.fn().mockResolvedValue({
+        ...mockRequest,
+        save: jest.fn().mockResolvedValue({ ...mockRequest, status: 'Approved' })
+      });
+
       const mockCompany = {
         _id: 'companyId',
         name: 'Test Company',
         admins: [],
-        save: jest.fn().mockResolvedValue({ _id: 'companyId' })
+        save: jest.fn().mockResolvedValue({
+          _id: 'companyId',
+          name: 'Test Company',
+          admins: ['adminId']
+        })
       };
-      
-      Company.mockImplementation(() => ({
-        ...mockCompany,
-        save: jest.fn().mockResolvedValue(mockCompany)
-      }));
+      Company.mockImplementation(() => mockCompany);
 
-      AdminUser.mockImplementation(() => ({
+      const mockAdminUser = {
         _id: 'adminId',
+        firstName: 'Admin',
+        lastName: 'User',
+        email: 'admin@test.com',
         save: jest.fn().mockResolvedValue({ _id: 'adminId' })
-      }));
+      };
+      AdminUser.mockImplementation(() => mockAdminUser);
 
       await toggleCompanyRequestStatus(req, res);
 
+      expect(CompanyRequest.findById).toHaveBeenCalledWith('requestId');
+      expect(mockCompany.save).toHaveBeenCalled();
+      expect(mockAdminUser.save).toHaveBeenCalled();
+      expect(bcrypt.hash).toHaveBeenCalled();
       expect(res.status).toHaveBeenCalledWith(201);
-      expect(mockRequest.save).toHaveBeenCalled();
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+        company: expect.any(Object),
+        admins: expect.any(Array)
+      }));
     });
 
     it('should handle errors properly', async () => {
-      req.params = { id: 'requestId' }; // Add missing params
+      req.params = { id: 'requestId' };
       req.body = { status: 'Approve' };
       
       CompanyRequest.findById = jest.fn().mockRejectedValue(new Error('Database error'));
