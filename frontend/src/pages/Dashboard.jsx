@@ -123,7 +123,7 @@ const Dashboard = () => {
           {userRole !== 'SuperAdmin' && (
             <div>
               <div>
-              <p className={`${expireColor} font-bold text-2xl text-right`}>
+              <p className={`${expireColor} text-gray-600 font-bold text-2xl text-right`}>
                 {expireDate !== null ? expireDate : "Loading..."}
               </p>
                 <CollectionCounts />
