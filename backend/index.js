@@ -26,6 +26,7 @@ app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/dashboard', require('./routes/dashboardRoutes'));
 app.use('/api/growth', require('./routes/growthRoutes'));
 app.use('/api/guest', require('./routes/guestRoutes'));
+app.use('/api/payment', require('./routes/paymentRoute'));
 
 // Database connection
 mongoose.connect(process.env.MONGO_URI)

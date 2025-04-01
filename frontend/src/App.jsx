@@ -22,6 +22,9 @@ import LandingPage from './pages/LandingPage';
 import { clearAuthData, getToken, isTokenExpired } from './utils/auth';
 import CompanyRequest from './pages/CompanyRequest';
 import AuditLogs from './pages/AuditLogsPage';
+import Payment from './pages/Payment';
+import Checkout from './pages/payment/Checkout';
+import PaymentSuccess from './pages/payment/PaymentSucess';
 
 const App = () => {
   const token = getToken();
@@ -43,6 +46,9 @@ const App = () => {
           <Route path="/doors" element={isAuthenticated ? <ProtectedRoute allowedRoles={['Admin']}><Doors /></ProtectedRoute> : <Navigate to="/login" />} />
           <Route path="/doors/:id" element={isAuthenticated ? <ProtectedRoute allowedRoles={['Admin']}><DoorDetails /></ProtectedRoute> : <Navigate to="/login" />} />
           <Route path="/create-door" element={isAuthenticated ? <ProtectedRoute allowedRoles={['Admin']}><QRGenerator /></ProtectedRoute> : <Navigate to="/login" />} />
+          <Route path="/payments" element={isAuthenticated ? <ProtectedRoute allowedRoles={['Admin']}><Payment /></ProtectedRoute> : <Navigate to="/login" />} />
+          <Route path="/checkout" element={isAuthenticated ? <ProtectedRoute allowedRoles={['Admin']}><Checkout /></ProtectedRoute> : <Navigate to="/login" />} />
+          <Route path="/notify" element={<PaymentSuccess />} />
           <Route path="/settings" element={isAuthenticated ? <Settings /> : <Navigate to="/login" />} />
           <Route path="/profile" element={isAuthenticated ? <Profile /> : <Navigate to="/login" />} />
           <Route path="/companies" element={isAuthenticated ? <ProtectedRoute allowedRoles={['SuperAdmin']}><Companies /></ProtectedRoute> : <Navigate to="/login" />} />

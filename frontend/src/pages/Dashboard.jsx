@@ -44,7 +44,6 @@ const Dashboard = () => {
     const fetchAdminAndCompanyDetails = async () => {
       try {
         const token = localStorage.getItem('token');
-        const userId = localStorage.getItem('userId'); // Assuming you have user ID stored in localStorage
 
         // Fetch the logged-in admin user's data
         const userResponse = await fetch(`/api/admin/me`, {
@@ -55,7 +54,7 @@ const Dashboard = () => {
         });
 
         const userData = await userResponse.json();
-
+        localStorage.setItem("userId", userData.company._id); // Store user ID in localStorage
         // Fetch the company associated with the logged-in user
         if (userData && userData.company) {
           const companyResponse = await fetch(`/api/admin/companies/${userData.company._id}`, {

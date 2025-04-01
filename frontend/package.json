@@ -11,8 +11,12 @@
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
+    "@payhere-js-sdk/client": "^1.0.4",
+    "@stripe/react-stripe-js": "^3.5.1",
     "axios": "^1.7.7",
     "chart.js": "^4.4.7",
+    "crypto-js": "^4.2.0",
+    "crypto-md5": "^1.0.0",
     "jsonwebtoken": "^9.0.2",
     "jwt-decode": "^4.0.0",
     "qrcode.react": "^4.1.0",
