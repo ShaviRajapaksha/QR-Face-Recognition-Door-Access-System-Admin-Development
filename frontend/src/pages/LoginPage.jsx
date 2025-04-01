@@ -93,15 +93,6 @@ const LoginPage = () => {
                 </button>
               </div>
 
-              <div className="flex justify-between items-center w-full max-w-md mx-auto mt-4">
-                <label className="flex items-center">
-                  <input type="checkbox" className="mr-2" />
-                  <span className="text-gray-600 text-sm">Remember me</span>
-                </label>
-                {/* <a href="/recover" className="text-red-500 text-sm hover:underline">
-                  Recover Password
-                </a> */}
-              </div>
 
               <button
                 className="w-full max-w-md mx-auto mt-6 px-4 py-2 bg-green-500 text-white text-lg rounded-lg hover:bg-green-600 transition"
