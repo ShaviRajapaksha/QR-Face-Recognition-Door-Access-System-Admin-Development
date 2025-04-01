@@ -239,7 +239,7 @@ const Checkout = () => {
                   <input
                     type="number"
                     name="amount"
-                    value={checkoutAttributes.amount}
+                    value={checkoutAttributes.items == 'Starter' ? 5000 : checkoutAttributes.items == 'Essential' ? 8000 : checkoutAttributes.items == 'Premium' ? 80000 : 100000}
                     readOnly
                     className="w-full p-3 border border-gray-300 rounded-md bg-gray-100"
                   />
@@ -366,7 +366,7 @@ const Checkout = () => {
                       <div className="flex justify-between pb-4 border-b border-gray-200">
                         <span className="text-gray-600">Amount:</span>
                         <span className="font-medium">
-                          {checkoutAttributes.amount 
+                          {checkoutAttributes.amount = checkoutAttributes.items == 'Starter' ? 5000 : checkoutAttributes.items == 'Essential' ? 8000 : checkoutAttributes.items == 'Premium' ? 80000 : 100000
                             ? `${checkoutAttributes.amount} ${checkoutAttributes.currency}`
                             : "Not set"}
                         </span>

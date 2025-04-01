@@ -83,8 +83,8 @@ const Payment = () => {
               <div>
                 <p className="font-semibold">Renewal Date:</p>
                 <p>
-                  {company?.expiryDate 
-                    ? new Date(company.expiryDate).toLocaleDateString()
+                  {company?.expiredDate 
+                    ? new Date(company.expiredDate).toLocaleDateString()
                     : 'N/A'}
                 </p>
               </div>

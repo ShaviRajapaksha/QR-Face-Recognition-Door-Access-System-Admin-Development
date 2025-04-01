@@ -21,13 +21,17 @@ const CompanyRequestList = () => {
     packageType: '',
     payment: '',
   });
-  const [sortDirection, setSortDirection] = useState('desc');
-  const [sort, setSort] = useState('date');  // Sort by name by default
+  const [sortOrder, setSortOrder] = useState('desc')
+  const [sortBy, setSortBy] = useState('createdAt');
   const navigate = useNavigate();
   const [trialRequest, setTrialRequest] = useState([]);
+  const [trialTotalRecords, setTrialTotalRecords] = useState(0); // Add this state
 
   const companyRequestsPerPage = 12;
   const totalPages = Math.ceil(filteredCompanyRequests.length / companyRequestsPerPage);
+  const [trialRequestsPerPage] = useState(10); // Set the number of trial requests per page
+  const [trialCurrentPage, setTrialCurrentPage] = useState(0); // State for current page of trial requests
+  const trialTotalPages = Math.ceil(trialTotalRecords / trialRequestsPerPage); // Use total records instead
 
   useEffect(() => {
     const fetchCompanyRequests = async () => {
@@ -46,32 +50,41 @@ const CompanyRequestList = () => {
       }
     };
 
-    const fetchTrialRequests = async () => {
-      try {
-        const token = localStorage.getItem('token');
-        const response = await axios.get("/api/guest/trial-requests", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          withCredentials: true,
-        });
-        if (response.data && response.data.data && Array.isArray(response.data.data)) {
-          setTrialRequest(response.data.data);  // Correctly set the data array from the API response
-        } else {
-          console.error("API response does not contain valid data:", response.data);
-          setError("Invalid response structure.");
-        }
-    
-        console.log("Trial Requests:", response.data);
-      } catch (error) {
-        console.error("Error fetching Trial Requests:", error);
-        setError("Failed to fetch trial requests. Please try again.");
-      }
-    };
-
-    fetchTrialRequests();
     fetchCompanyRequests();
   }, []);
+
+  const fetchTrialRequests = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get("/api/guest/trial-requests", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        params: {
+          page: trialCurrentPage + 1, // Backend expects 1-based page numbers
+          limit: trialRequestsPerPage
+        },
+        withCredentials: true,
+      });
+      
+      if (response.data && response.data.data && Array.isArray(response.data.data)) {
+        setTrialRequest(response.data.data);
+        setTrialTotalRecords(response.data.pagination.totalRequests); // Update total records
+      } else {
+        console.error("API response does not contain valid data:", response.data);
+        setError("Invalid response structure.");
+      }
+  
+      console.log("Trial Requests:", response.data);
+    } catch (error) {
+      console.error("Error fetching Trial Requests:", error);
+      setError("Failed to fetch trial requests. Please try again.");
+    }
+  };
+
+  useEffect(() => {
+    fetchTrialRequests();
+  }, [trialCurrentPage, trialRequestsPerPage]); // Add dependencies
 
   useEffect(() => {
     let filtered = companyRequests;
@@ -100,28 +113,37 @@ const CompanyRequestList = () => {
       );
     }
 
-    // Sorting
-    if (sort === 'name') {
-      filtered.sort((a, b) => {
-        if (sortDirection === 'asc') {
-          return a.name.localeCompare(b.name);
-        } else {
-          return b.name.localeCompare(a.name);
-        }
-      });
-    } else if (sort === 'date') {
-      filtered.sort((a, b) => {
-        const dateA = new Date(a.createdAt);
-        const dateB = new Date(b.createdAt);
-        if (sortDirection === 'asc') {
-          return dateA - dateB;
-        } else {
-          return dateB - dateA;
-        }
-      });
+    const sorted = sortCompanyRequests(filtered); // Sort the filtered company requests
+    setFilteredCompanyRequests(sorted);
+  }, [searchQuery, companyRequests, filters, sortBy, sortOrder]);
+
+  const sortCompanyRequests = (filteredCompanyRequests) => {
+    const sortedCompanyRequests = [...filteredCompanyRequests];
+
+    sortedCompanyRequests.sort((a, b) => {
+      if (sortBy === 'name') {
+        return sortOrder === 'asc'
+          ? a.name.localeCompare(b.name)  // Sort by name in ascending order
+          : b.name.localeCompare(a.name); // Sort by name in descending order
+      } else if (sortBy === 'createdAt') {
+        return sortOrder === 'asc'
+          ? new Date(a.createdAt) - new Date(b.createdAt)  // Sort by created date in ascending order
+          : new Date(b.createdAt) - new Date(a.createdAt); // Sort by created date in descending order
+      }
+      return 0;
+    });
+
+    return sortedCompanyRequests;
+  };
+
+  const handleSort = (column) => {
+    if (sortBy === column) {
+      setSortOrder((prevOrder) => (prevOrder === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(column);
+      setSortOrder('asc'); // Default to ascending order for new column
     }
-    setFilteredCompanyRequests(filtered);
-  }, [searchQuery, companyRequests, filters, sort, sortDirection]);
+  };  
 
   const handlePrev = () => {
     if (currentPage > 0) setCurrentPage((prev) => prev - 1);
@@ -133,6 +155,21 @@ const CompanyRequestList = () => {
 
   const handlePageClick = (page) => {
     setCurrentPage(page);
+  };
+
+  // Function to handle previous page for trial requests
+  const handleTrialPrev = () => {
+    if (trialCurrentPage > 0) setTrialCurrentPage((prev) => prev - 1);
+  };
+
+  // Function to handle next page for trial requests
+  const handleTrialNext = () => {
+    if (trialCurrentPage < trialTotalPages - 1) setTrialCurrentPage((prev) => prev + 1);
+  };
+
+  // Function to handle page click for trial requests
+  const handleTrialPageClick = (page) => {
+    setTrialCurrentPage(page);
   };
 
   const handleTileClick = (id) => {
@@ -255,20 +292,6 @@ const CompanyRequestList = () => {
       [name]: value,
     }));
   };
-
-  // Handle sorting change
-  const handleSortChange = (field) => {
-    setSort((prevSort) => {
-      if (prevSort === field) {
-        // Toggle the sort direction when the same field is clicked
-        setSortDirection((prevDirection) => (prevDirection === 'asc' ? 'desc' : 'asc'));
-      } else {
-        // Reset direction to ascending when a new field is clicked
-        setSortDirection('asc');
-      }
-      return field; // Update the sort field
-    });
-  };
   
   const currentCompanyRequests = filteredCompanyRequests.slice(
     currentPage * companyRequestsPerPage,
@@ -332,35 +355,30 @@ const CompanyRequestList = () => {
         <div className="flex gap-4 mb-1">
           <p className="py-2 text-gray-400 dark:text-slate-400">Sort by:</p>
           <button
-            onClick={() => handleSortChange('name')}
+            onClick={() => handleSort('name')}
             className=" rounded-lg flex items-center"
           >
-            {sort === 'name' ? (
-              sortDirection === 'asc' ? (
-                <FaSortAlphaUp className="ml-1 text-blue-500 text-3xl" />
-              ) : (
-                <FaSortAlphaDown className="ml-1 text-blue-500 text-3xl" />
-              )
+            {sortBy === 'name' && sortOrder === 'asc' ? (
+              <FaSortAlphaDown className="ml-1 text-blue-500 text-3xl" />
+            ) : sortBy === 'name' && sortOrder === 'desc' ? (
+              <FaSortAlphaUp className="ml-1 text-blue-500 text-3xl" />
             ) : (
-              // Default icon when 'name' is not selected for sorting
               <FaSortAlphaDown className="ml-1 text-gray-400 text-3xl" />
             )}
           </button>
 
           <button
-            onClick={() => handleSortChange('date')}
+            onClick={() => handleSort('createdAt')}
             className="rounded-lg flex items-center"
           >
-            {sort === 'date' ? (
-              sortDirection === 'asc' ? (
-                <FaLongArrowAltUp className="text-blue-500 text-3xl" />
-              ) : (
-                <FaLongArrowAltDown className="text-blue-500 text-3xl" />
-              )
+            {sortBy === 'createdAt' && sortOrder === 'asc' ? (
+              <FaLongArrowAltDown className="text-blue-500 text-3xl" />
+            ) : sortBy === 'createdAt' && sortOrder === 'desc' ? (
+              <FaLongArrowAltUp className="text-blue-500 text-3xl" />
             ) : (
               <FaLongArrowAltDown className="text-transparent text-3xl" />
             )}
-            <FaCalendarDay className={sort === 'date' ? 'text-blue-500 text-2xl' : 'text-gray-400 text-2xl'} />
+            <FaCalendarDay className={sortBy === 'createdAt' ? 'text-blue-500 text-2xl' : 'text-gray-400 text-2xl'} />
           </button>
           <input
             type="text"
@@ -592,12 +610,14 @@ const CompanyRequestList = () => {
           <th className="p-4">Address</th>
           <th className="p-4">User</th>
           <th className="p-4">Email</th>
-          <th className="p-4">Created At</th>
+          <th className="p-4">Requested At</th>
         </tr>
       </thead>
       <tbody>
             {trialRequest.length > 0 ? (
-              trialRequest.map((request, index) => (
+              trialRequest
+              .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+              .map((request, index) => (
                 <tr key={index} className="hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
                   <td className="p-3 border-t border-gray-400 dark:border-slate-500">{request.companyName}</td>
                   <td className="p-3 border-t border-gray-400 dark:border-slate-500">{request.address}</td>
@@ -618,38 +638,37 @@ const CompanyRequestList = () => {
           </tbody>
     </table>
   </div>
-
-  {/* Pagination Controls */}
-  <div className="flex justify-between items-center mt-4">
-    <button
-      onClick={handlePrev}
-      disabled={currentPage === 0}
-      className={`px-4 py-2 rounded ${currentPage === 0 ? 'bg-gray-200 text-gray-400 dark:bg-slate-500 cursor-not-allowed' : 'bg-blue-600 dark:bg-slate-800 text-white hover:bg-blue-700'}`}
-    >
-      Previous
-    </button>
-
-    {/* Page Numbers */}
-    <div className="flex gap-2">
-      {Array.from({ length: totalPages }).map((_, index) => (
+{/* Pagination Controls for Trial Requests */}
+<div className="flex justify-between items-center mt-4">
         <button
-          key={index}
-          onClick={() => handlePageClick(index)}
-          className={`px-3 py-1 rounded ${currentPage === index ? 'bg-blue-700 dark:bg-slate-800 text-white' : 'bg-gray-200 dark:bg-slate-500 dark:text-gray-100 text-gray-600 hover:bg-gray-300'}`}
+          onClick={handleTrialPrev}
+          disabled={trialCurrentPage === 0}
+          className={`px-4 py-2 rounded ${trialCurrentPage === 0 ? 'bg-gray-200 text-gray-400 dark:bg-slate-500 cursor-not-allowed' : 'bg-blue-600 dark:bg-slate-800 text-white hover:bg-blue-700'}`}
         >
-          {index + 1}
+          Previous
         </button>
-      ))}
-    </div>
 
-    <button
-      onClick={handleNext}
-      disabled={currentPage === totalPages - 1}
-      className={`px-4 py-2 rounded ${currentPage === totalPages - 1 ? 'bg-gray-200 text-gray-400 dark:bg-slate-500 cursor-not-allowed' : 'bg-blue-600 dark:bg-slate-800 text-white hover:bg-blue-700'}`}
-    >
-      Next
-    </button>
-  </div>
+        {/* Page Numbers for Trial Requests */}
+        <div className="flex gap-2">
+          {Array.from({ length: trialTotalPages }).map((_, index) => (
+            <button
+              key={index}
+              onClick={() => handleTrialPageClick(index)}
+              className={`px-3 py-1 rounded ${trialCurrentPage === index ? 'bg-blue-700 dark:bg-slate-800 text-white' : 'bg-gray-200 dark:bg-slate-500 dark:text-gray-100 text-gray-600 hover:bg-gray-300'}`}
+            >
+              {index + 1}
+            </button>
+          ))}
+        </div>
+
+        <button
+          onClick={handleTrialNext}
+          disabled={trialCurrentPage >= trialTotalPages - 1}
+          className={`px-4 py-2 rounded ${trialCurrentPage >= trialTotalPages - 1 ? 'bg-gray-200 text-gray-400 dark:bg-slate-500 cursor-not-allowed' : 'bg-blue-600 dark:bg-slate-800 text-white hover:bg-blue-700'}`}
+        >
+          Next
+        </button>
+      </div>
 </div>
 </>
   );
