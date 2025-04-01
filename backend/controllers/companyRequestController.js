@@ -7,7 +7,7 @@ const Payment = require('../models/payment'); // Assuming you have a Payment mod
 
 // Create Company Request
 const createCompanyRequest = async (req, res) => {
-  const { name, address, admins, package } = req.body;
+  const { name, address, admins, packageType } = req.body;
 
   // Check for required fields
   if (!name) {
@@ -19,8 +19,8 @@ const createCompanyRequest = async (req, res) => {
   if (!admins || !Array.isArray(admins) || admins.length === 0) {
     return res.status(400).json({ error: 'At least one admin is required' });
   }
-  if (!package) {
-    return res.status(400).json({ error: 'Company package is required' });
+  if (!packageType) {
+    return res.status(400).json({ error: 'Company package type is required' });
   }
 
   // Check if admins are valid
@@ -31,9 +31,13 @@ const createCompanyRequest = async (req, res) => {
   }
 
   try {
-    const companyRequest = new CompanyRequest({ name, address, admins, package });
-    await companyRequest.save();
-    res.status(201).json({ message: 'Company created successfully', companyRequest });
+    const companyRequest = new CompanyRequest({ name, address, admins, packageType });
+    const savedRequest = await companyRequest.save();
+    const responseData = savedRequest.toObject ? savedRequest.toObject() : savedRequest;
+    res.status(201).json({ 
+      message: 'Company created successfully', 
+      companyRequest: responseData 
+    });
   } catch (error) {
     console.error('Error creating company request:', error);
     res.status(500).json({ error: 'Server error' });
@@ -137,14 +141,14 @@ const toggleCompanyRequestStatus = async (req, res) => {
     }
 
     if (status === 'Approve') {
-      const { name, address, package } = companyRequest;
+      const { name, address, packageType } = companyRequest;
 
       let expiredDate;
       const today = new Date();
 
-      if (package === '7days') {
-        expiredDate = new Date(today.setDate(today.getDate() + 8));  // Add 8 days
-      } else if (package === '30daysLimited' || package === '30daysUnlimited') {
+      if (packageType === 'Premium') {
+        expiredDate = new Date(today.setDate(today.getDate() + 366));  // Add 366 days
+      } else if (packageType === 'Starter' || packageType === 'Essential') {
         expiredDate = new Date(today.setDate(today.getDate() + 31));  // Add 31 days
       }
 
@@ -153,7 +157,7 @@ const toggleCompanyRequestStatus = async (req, res) => {
         name,
         address,
         status: 'active',  // Set to active when approved
-        package,
+        package: packageType,
         expiredDate,
       });
       await company.save();
@@ -215,7 +219,7 @@ const toggleCompanyRequestStatus = async (req, res) => {
     }
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ message: 'Error processing company request' });  // Updated error message
   }
 };
 
