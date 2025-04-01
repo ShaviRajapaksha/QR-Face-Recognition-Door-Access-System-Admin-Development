@@ -3,6 +3,7 @@ const { sendRegistrationEmail } = require('./EmailController');
 const AdminUser = require('../models/AdminUser');
 const Company = require('../models/Company');
 const CompanyRequest = require('../models/CompanyRequest');
+const Payment = require('../models/payment'); // Assuming you have a Payment model
 
 // Create Company Request
 const createCompanyRequest = async (req, res) => {
@@ -161,6 +162,12 @@ const toggleCompanyRequestStatus = async (req, res) => {
       });
       await company.save();
 
+      // Update Payment records: link payments from the CompanyRequest to the new Company
+      await Payment.updateMany(
+        { companyRequestId: companyRequest._id },
+        { $set: { companyId: company._id } }
+      );
+
       const createdAdmins = [];
       for (const adminId of selectedAdmins) {
         const admin = companyRequest.admins.find(admin => admin._id.toString() === adminId);
@@ -216,4 +223,20 @@ const toggleCompanyRequestStatus = async (req, res) => {
   }
 };
 
-module.exports = { createCompanyRequest, getCompanyRequests, getCompanyRequestById, updateCompanyRequest, deleteCompanyRequest, getCompanyRequestsWithAdmins, toggleCompanyRequestStatus };
+const getCompanyWithPayments = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const companyWithPayments = await Company.findById(id).populate('payments');
+
+    if (!companyWithPayments) {
+      return res.status(404).json({ message: 'Company not found' });
+    }
+
+    res.status(200).json(companyWithPayments);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+module.exports = { getCompanyWithPayments, createCompanyRequest, getCompanyRequests, getCompanyRequestById, updateCompanyRequest, deleteCompanyRequest, getCompanyRequestsWithAdmins, toggleCompanyRequestStatus };

@@ -11,6 +11,17 @@ const companySchema = new Schema({
   expiredDate: { type: Date },
 }, { timestamps: true });
 
+// Virtual populate to retrieve all related payments based on companyId
+companySchema.virtual('payments', {
+  ref: 'Payment',
+  localField: '_id',
+  foreignField: 'companyId'
+});
+
+// Ensure virtuals are included when converting to JSON or objects
+companySchema.set('toObject', { virtuals: true });
+companySchema.set('toJSON', { virtuals: true });
+
 const Company = mongoose.model('Company', companySchema);
 
 module.exports = Company;
