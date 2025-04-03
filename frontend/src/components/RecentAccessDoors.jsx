@@ -1,8 +1,14 @@
 import React, { useState } from 'react';
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import { jsPDF } from 'jspdf';
 
 const RecentAccessDoors = ({ accessRecords }) => {
   const itemsPerPage = 8;
   const [currentPage, setCurrentPage] = useState(0);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [filteredRecords, setFilteredRecords] = useState(accessRecords);
 
   // Calculate total pages
   const totalPages = Math.ceil(accessRecords.length / itemsPerPage);
@@ -30,9 +36,81 @@ const RecentAccessDoors = ({ accessRecords }) => {
     setCurrentPage(pageIndex);
   };
 
+  const handleGenerateReport = () => {
+    if (startDate && endDate) {
+      const filtered = accessRecords.filter((record) => {
+        const entryDate = new Date(record.entryTime);
+        return entryDate >= new Date(startDate) && entryDate <= new Date(endDate);
+      });
+
+      setFilteredRecords(filtered);
+      setCurrentPage(0); // Reset to the first page after filtering
+
+      // Generate the PDF report
+      const doc = new jsPDF();
+      doc.setFontSize(16);
+      doc.text("Access Records Report", 20, 20);
+      
+      // Table headers
+      doc.setFontSize(12);
+      doc.text("Door Code", 20, 40);
+      doc.text("Room Name", 50, 40);
+      doc.text("Location", 90, 40);
+      doc.text("User", 130, 40);
+      doc.text("Entry Time", 170, 40);
+      doc.text("Exit Time", 210, 40);
+
+      // Table rows
+      let rowY = 50;
+      filtered.forEach((record, index) => {
+        doc.text(record.doorCode, 20, rowY);
+        doc.text(record.roomName, 50, rowY);
+        doc.text(record.location, 90, rowY);
+        doc.text(record.user ? `${record.user.firstName} ${record.user.lastName}` : 'Unknown User', 130, rowY);
+        doc.text(new Date(record.entryTime).toLocaleString(), 170, rowY);
+        doc.text(record.exitTime ? new Date(record.exitTime).toLocaleString() : 'Still in the room', 210, rowY);
+        rowY += 10;
+      });
+
+      // Save PDF
+      doc.save("Access_Records_Report.pdf");
+      toast.success('Report Generated');
+    } else {
+      toast.error('Please select both start and end dates');
+    }
+  };
+
   return (
     <div className="p-4 border dark:border-none rounded-lg shadow-sm bg-white dark:bg-slate-600">
+      <ToastContainer />
+      <div className="flex justify-between items-center gap-4 mb-4">
       <h2 className="text-xl font-semibold dark:text-slate-100 mb-4">Recent Access</h2>
+        {/* Date Range Inputs */}
+        <div className="flex items-center gap-2">
+          <label className="hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">From:</label>
+          <input
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            className="border dark:border-none px-4 py-2 rounded dark:bg-slate-700 dark:text-slate-300"
+            placeholder='Start Date'
+          />
+          <label className="hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">To:</label>
+          <input
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            className="border dark:border-none px-4 py-2 rounded dark:bg-slate-700 dark:text-slate-300"
+            placeholder='End Date'
+          />
+          <button
+            onClick={handleGenerateReport}
+            className="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700"
+          >
+            Generate Report
+          </button>
+        </div>
+      </div>
 
       {/* Table */}
       <div>
