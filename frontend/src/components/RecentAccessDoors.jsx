@@ -3,7 +3,7 @@ import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { jsPDF } from 'jspdf';
 
-const RecentAccessDoors = ({ accessRecords }) => {
+const RecentAccessDoors = ({ accessRecords, companyName }) => {
   const itemsPerPage = 8;
   const [currentPage, setCurrentPage] = useState(0);
   const [startDate, setStartDate] = useState('');
@@ -42,36 +42,83 @@ const RecentAccessDoors = ({ accessRecords }) => {
         const entryDate = new Date(record.entryTime);
         return entryDate >= new Date(startDate) && entryDate <= new Date(endDate);
       });
-
+  
       setFilteredRecords(filtered);
       setCurrentPage(0); // Reset to the first page after filtering
-
-      // Generate the PDF report
-      const doc = new jsPDF();
+  
+      // Generate the PDF report with landscape orientation
+      const doc = new jsPDF('landscape');
       doc.setFontSize(16);
-      doc.text("Access Records Report", 20, 20);
-      
+      doc.setFont("helvetica", "bold");
+  
+      // Correct logo path (using the public folder directly)
+      const logoUrl = '/image.png'; // Direct path to the public folder
+  
+      // Calculate the X-coordinate for the right side of the page
+      const pageWidth = doc.internal.pageSize.width;
+      const logoWidth = 40; // Width of the logo
+      const xPosition = pageWidth - logoWidth - 20; // 20px padding from the right edge
+  
+      // Try adding the logo image
+      try {
+        doc.addImage(logoUrl, 'PNG', xPosition, 10, logoWidth, 40);  // Placing logo on the right side
+      } catch (error) {
+        console.error("Error adding image:", error);
+      }
+  
+      // Set larger font for the company name and center it
+      const largeFontSize = 24; // Larger font size for company name
+      doc.setFontSize(largeFontSize);
+  
+      // Center the company name at the top of the page
+      const companyNameWidth = doc.getTextWidth(companyName || "Unknown Company");
+      const xCenter = (pageWidth - companyNameWidth) / 2;
+      doc.setTextColor(0, 0, 255);
+      doc.text(companyName || "Unknown Company", xCenter, 20); 
+  
+      // Add report title
+      doc.setTextColor(0, 0, 0); // Reset text color to black
+      doc.setFontSize(20);
+      doc.text("Access Records Report", 20, 30);
+  
+      // Add Date Range Information
+      doc.setFontSize(12);
+      doc.text(`From: ${startDate}`, 20, 40);
+      doc.text(`To: ${endDate}`, 150, 40);
+  
       // Table headers
       doc.setFontSize(12);
-      doc.text("Door Code", 20, 40);
-      doc.text("Room Name", 50, 40);
-      doc.text("Location", 90, 40);
-      doc.text("User", 130, 40);
-      doc.text("Entry Time", 170, 40);
-      doc.text("Exit Time", 210, 40);
-
+      doc.setFillColor(240, 240, 240); // Header background color
+      doc.rect(20, 45, 260, 10, 'F');
+      doc.text("Door Code", 20, 50);
+      doc.text("Room Name", 50, 50);
+      doc.text("Location", 90, 50);
+      doc.text("User", 130, 50);
+      doc.text("Entry Time", 170, 50);
+      doc.text("Exit Time", 220, 50);
+  
       // Table rows
-      let rowY = 50;
+      let rowY = 60;
       filtered.forEach((record, index) => {
-        doc.text(record.doorCode, 20, rowY);
-        doc.text(record.roomName, 50, rowY);
-        doc.text(record.location, 90, rowY);
-        doc.text(record.user ? `${record.user.firstName} ${record.user.lastName}` : 'Unknown User', 130, rowY);
-        doc.text(new Date(record.entryTime).toLocaleString(), 170, rowY);
-        doc.text(record.exitTime ? new Date(record.exitTime).toLocaleString() : 'Still in the room', 210, rowY);
-        rowY += 10;
+        // Alternating row colors
+        doc.setFillColor(index % 2 === 0 ? 255 : 245, 245, 245);
+        doc.rect(20, rowY, 260, 10, 'F');
+  
+        // Add record data
+        doc.text(record.doorCode, 20, rowY + 5);
+        doc.text(record.roomName, 50, rowY + 5);
+        doc.text(record.location, 90, rowY + 5);
+        doc.text(record.user ? `${record.user.firstName} ${record.user.lastName}` : 'Unknown User', 130, rowY + 5);
+        doc.text(new Date(record.entryTime).toLocaleString(), 170, rowY + 5);
+        doc.text(record.exitTime ? new Date(record.exitTime).toLocaleString() : 'Still in the room', 220, rowY + 5);
+  
+        rowY += 12; // Add space between rows
       });
-
+  
+      // Add footer
+      doc.setFontSize(10);
+      doc.text(`Generated on: ${new Date().toLocaleString()}`, 20, rowY + 10);
+  
       // Save PDF
       doc.save("Access_Records_Report.pdf");
       toast.success('Report Generated');
@@ -79,7 +126,7 @@ const RecentAccessDoors = ({ accessRecords }) => {
       toast.error('Please select both start and end dates');
     }
   };
-
+  
   return (
     <div className="p-4 border dark:border-none rounded-lg shadow-sm bg-white dark:bg-slate-600">
       <ToastContainer />
