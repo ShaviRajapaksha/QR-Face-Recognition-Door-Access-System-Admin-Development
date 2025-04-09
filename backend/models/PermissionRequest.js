@@ -44,6 +44,7 @@ const permissionRequestSchema = new Schema(
     },
     message: {
       type: String,
+      required: true,
     },
     requestTime: {
       type: Date,
@@ -53,6 +54,11 @@ const permissionRequestSchema = new Schema(
       type: String,
       enum: ["Pending", "Approved", "Rejected"],
       default: "Pending",
+    },
+    notificationStatus: {
+      type: String,
+      enum: ["unread", "read"],
+      default: "unread",
     },
   },
   { timestamps: true }
