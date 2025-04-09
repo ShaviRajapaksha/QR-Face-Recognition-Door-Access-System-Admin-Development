@@ -14,6 +14,7 @@ const Doors = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [companyPackage, setCompanyPackage] = useState("");
+  const [companyName, setCompanyName] = useState("");
 
   useEffect(() => {
     const fetchDoors = async () => {
@@ -32,6 +33,7 @@ const Doors = () => {
           setDoors([]); // Default to an empty array if the data is not as expected
         }
         setCompanyPackage(response.data.companyPackage);
+        setCompanyName(response.data.companyName);
         setLoading(false);
       } catch (error) {
         console.error("Error fetching doors:", error);
@@ -77,7 +79,7 @@ const Doors = () => {
           ) : (
             <>
               <DoorSection doors={doors} setDoors={setDoors} companyPackage={companyPackage}/>
-              <RecentAccessDoors accessRecords={accessRecords} />
+              <RecentAccessDoors accessRecords={accessRecords} companyName={companyName} />
             </>
           )}
         </div>
