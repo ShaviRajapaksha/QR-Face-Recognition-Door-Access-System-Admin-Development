@@ -494,46 +494,8 @@ const CompanyList = () => {
           <div className="bg-white dark:bg-slate-700 p-6 rounded-lg shadow-lg w-96">
             <h2 className="text-xl font-semibold dark:text-slate-100 text-gray-800 mb-4">Create Company</h2>
             <form onSubmit={handleCreateCompany}>
-            <div className="flex space-x-4">
-              <label htmlFor="Starter" className="cursor-pointer">
-              <input
-                type="radio"
-                id="Starter"
-                name="package"
-                value="Starter"
-                checked={newCompany.package === 'Starter'}
-                onChange={() => setNewCompany({ ...newCompany, package: 'Starter' })}  // Update state correctly
-                className="rounded text-blue-600"
-              />
-                <span className="text-white">Starter Plan</span>
-              </label>
-              <label htmlFor="Essential" className="cursor-pointer">
-              <input
-                type="radio"
-                id="Essential"
-                name="package"
-                value="Essential"
-                checked={newCompany.package === 'Essential'}
-                onChange={() => setNewCompany({ ...newCompany, package: 'Essential' })}  // Update state correctly
-                className="rounded text-blue-600"
-              />
-                <span className="text-white">Essential Plan</span>
-              </label>
-              <label htmlFor="Premium" className="cursor-pointer">
-              <input
-                type="radio"
-                id="Premium"
-                name="package"
-                value="Premium"
-                checked={newCompany.package === 'Premium'}
-                onChange={() => setNewCompany({ ...newCompany, package: 'Premium' })}  // Update state correctly
-                className="rounded text-blue-600"
-              />
-                <span className="text-white">Premium Plan</span>
-              </label>
-            </div>
               <div className="mb-4">
-                <label className="block mb-2 dark:text-slate-200 text-gray-700">Name</label>
+                <label className="block mb-2 dark:text-slate-200 text-gray-700">Name:</label>
                 <input
                   type="text"
                   name="name"
@@ -544,7 +506,7 @@ const CompanyList = () => {
                 />
               </div>
               <div className="mb-4">
-                <label className="block mb-2 dark:text-slate-200 text-gray-700">Address</label>
+                <label className="block mb-2 dark:text-slate-200 text-gray-700">Address:</label>
                 <input
                   type="text"
                   name="address"
@@ -554,6 +516,51 @@ const CompanyList = () => {
                   required
                 />
               </div>
+              <label className="block mb-2 dark:text-slate-200 text-gray-700">Choose a Plan:</label>
+              <div className="flex space-x-8">
+                {/* Starter Plan */}
+                <label htmlFor="Starter" className="flex items-center cursor-pointer space-x-2">
+                  <input
+                    type="radio"
+                    id="Starter"
+                    name="package"
+                    value="Starter"
+                    checked={newCompany.package === 'Starter'}
+                    onChange={() => setNewCompany({ ...newCompany, package: 'Starter' })}  // Update state correctly
+                    className="text-blue-600 rounded-full focus:ring-2 focus:ring-blue-300"
+                  />
+                  <span className="text-gray-700 dark:text-slate-200 text-lg">Starter</span>
+                </label>
+
+                {/* Essential Plan */}
+                <label htmlFor="Essential" className="flex items-center cursor-pointer space-x-2">
+                  <input
+                    type="radio"
+                    id="Essential"
+                    name="package"
+                    value="Essential"
+                    checked={newCompany.package === 'Essential'}
+                    onChange={() => setNewCompany({ ...newCompany, package: 'Essential' })}  // Update state correctly
+                    className="text-blue-600 rounded-full focus:ring-2 focus:ring-blue-300"
+                  />
+                  <span className="text-gray-700 dark:text-slate-200 text-lg">Essential</span>
+                </label>
+
+                {/* Premium Plan */}
+                <label htmlFor="Premium" className="flex items-center cursor-pointer space-x-2">
+                  <input
+                    type="radio"
+                    id="Premium"
+                    name="package"
+                    value="Premium"
+                    checked={newCompany.package === 'Premium'}
+                    onChange={() => setNewCompany({ ...newCompany, package: 'Premium' })}  // Update state correctly
+                    className="text-blue-600 rounded-full focus:ring-2 focus:ring-blue-300"
+                  />
+                  <span className="text-gray-700 dark:text-slate-200 text-lg">Premium</span>
+                </label>
+              </div>
+              <br/>
               <div className="flex justify-end">
                 <button
                   type="button"

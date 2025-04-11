@@ -63,8 +63,16 @@ const getDoorById = async (req, res) => {
 
 const getAllDoors = async (req, res) => {
   try {
+    const adminUser = await AdminUser.findById(req.user.userId).populate('company');
+    if (!adminUser || !adminUser.company) {
+      return res.status(400).json({ error: 'Admin user or company not found' });
+    }
+    const companyPackage = adminUser.company.package;
+    const companyName = adminUser.company.name;
+
     const doors = await Door.find({ company: req.companyId }); // Filter by company ID
-    res.status(200).json(doors);
+    res.status(200).json({doors, companyPackage, companyName});
+
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

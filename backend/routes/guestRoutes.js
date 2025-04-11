@@ -1,5 +1,6 @@
 const express = require('express');
 const { getCompanyRequests, getCompanyRequestById, updateCompanyRequest, deleteCompanyRequest, createCompanyRequest, getCompanyRequestsWithAdmins, toggleCompanyRequestStatus } = require("../controllers/companyRequestController");
+const { getAllTrialRequests } = require('../controllers/TrialRequestController');
 const router = express.Router();
 
 // Create Company Request
@@ -19,5 +20,8 @@ router.delete('/company-request/:id', deleteCompanyRequest);
 
 // retrive admins with company
 router.get('/companies-with-admins', getCompanyRequestsWithAdmins)
+
+// Get all trial requests with pagination
+router.get('/trial-requests', getAllTrialRequests);
 
 module.exports = router;

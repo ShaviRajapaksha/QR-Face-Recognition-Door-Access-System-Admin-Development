@@ -46,15 +46,18 @@ const Payment = () => {
     });
   };
 
-  if (loading) return <Spinner />;
-
+ 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-slate-900">
+    <div className="flex h-screen bg-gray-50 dark:bg-slate-700">
       <Sidebar />
       
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1">
         <Header />
-        
+        <div className="p-6 space-y-4">
+          <h2 className="text-xl font-semibold text-gray-800 dark:text-white">
+            Payment Management
+          </h2>
+        </div>
         <main className="p-6 space-y-8 max-w-4xl mx-auto">
           {/* Company Status Section */}
           <section className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow">
@@ -80,8 +83,8 @@ const Payment = () => {
               <div>
                 <p className="font-semibold">Renewal Date:</p>
                 <p>
-                  {company?.expiryDate 
-                    ? new Date(company.expiryDate).toLocaleDateString()
+                  {company?.expiredDate 
+                    ? new Date(company.expiredDate).toLocaleDateString()
                     : 'N/A'}
                 </p>
               </div>
