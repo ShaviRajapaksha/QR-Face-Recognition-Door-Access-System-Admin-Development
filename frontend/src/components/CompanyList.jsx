@@ -4,8 +4,10 @@ import { FaList, FaTh, FaCalendarDay, FaLongArrowAltUp, FaLongArrowAltDown, FaSo
 import { useNavigate } from 'react-router-dom';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import { useAuth } from '../context/AuthContext'; // Import useAuth hook
 
 const CompanyList = () => {
+  const { user, token } = useAuth(); // Get user and token from context
   const [companies, setCompanies] = useState([]);
   const [filteredCompanies, setFilteredCompanies] = useState([]);
   const [showModal, setShowModal] = useState(false);
@@ -28,7 +30,6 @@ const CompanyList = () => {
   useEffect(() => {
     const fetchCompanies = async () => {
       try {
-        const token = localStorage.getItem('token');
         const response = await axios.get("/api/admin/companies-with-admins", {
           headers: {
             Authorization: `Bearer ${token}`,

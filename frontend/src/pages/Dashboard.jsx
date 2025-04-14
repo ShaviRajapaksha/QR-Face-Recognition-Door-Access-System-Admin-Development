@@ -7,8 +7,10 @@ import Header from "../components/Header";
 import Messages from "../components/Messages";
 import PendingRequests from "../components/PendingRequests";
 import Sidebar from "../components/Sidebar";
+import { useAuth } from "../context/AuthContext";
 
 const Dashboard = () => {
+  const { user,token } = useAuth();
   const userRole = localStorage.getItem('role'); // Assuming you store the role in localStorage
   const [expireDate, setExpireDate] = useState(null);
   const [expireColor, setExpireColor] = useState("");
@@ -17,6 +19,7 @@ const Dashboard = () => {
     companyGrowth: [],
     doorGrowth: []
   });
+  
 
   useEffect(() => {
     const fetchGrowthData = async () => {
@@ -43,7 +46,6 @@ const Dashboard = () => {
   useEffect(() => {
     const fetchAdminAndCompanyDetails = async () => {
       try {
-        const token = localStorage.getItem('token');
 
         // Fetch the logged-in admin user's data
         const userResponse = await fetch(`/api/admin/me`, {
@@ -109,7 +111,7 @@ const Dashboard = () => {
         <Header />
         <div className="flex-1 p-6">
           {/* Dashboard Metrics Section for Super Admin */}
-          {userRole === 'SuperAdmin' && (
+          {user === 'SuperAdmin' && (
             <div className="mt-2">
               <DashboardMetrics />
               <div className="p-6 bg-white dark:bg-slate-600 dark:text-slate-200 border dark:border-none rounded-lg shadow-md mt-8">
@@ -120,7 +122,7 @@ const Dashboard = () => {
           )}
 
           {/* Collection Counts Section for Admin */}
-          {userRole !== 'SuperAdmin' && (
+          {user !== 'SuperAdmin' && (
             <div>
               <div>
               <p className={`${expireColor} text-gray-600 font-bold text-2xl text-right`}>
