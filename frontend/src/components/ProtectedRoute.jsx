@@ -1,12 +1,18 @@
+// components/ProtectedRoute.js
 import React from 'react';
 import { Navigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
-  const userRole = localStorage.getItem('role'); // Assuming you store the role in localStorage
+  const { user } = useAuth();
 
-  if (!allowedRoles.includes(userRole)) {
-    // Redirect to the dashboard if the user does not have the required role
-    return <Navigate to="/dashboard" />;
+  if (!user) return <Navigate to="/login" />;
+
+  if (
+    allowedRoles &&
+    !allowedRoles.includes(user)
+  ) {
+    return <Navigate to="/unauthorized" />;
   }
 
   return children;

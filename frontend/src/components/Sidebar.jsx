@@ -39,7 +39,7 @@ const Sidebar = () => {
   return (
     <aside className="w-64 bg-slate-200 dark:bg-slate-800 min-h-screen p-6 flex flex-col">
       <div className="flex justify-center mb-2">
-        <NavLink to="/dashboard">
+        <NavLink to="/dashbord">
           <img src={logo} alt="Logo" className="" />
         </NavLink>
       </div>
@@ -47,7 +47,7 @@ const Sidebar = () => {
         <ul className="space-y-6">
           <li>
             <NavLink
-              to="/dashboard"
+              to="/dashbord"
               className={({ isActive }) =>
                 isActive
                   ? " text-blue-600 flex items-center gap-4 dark:text-blue-400"
