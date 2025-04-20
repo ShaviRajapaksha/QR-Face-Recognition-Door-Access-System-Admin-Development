@@ -21,8 +21,8 @@ const Settings = () => {
     switch (activeSection) {
       case 'theme':
         return <ThemeChange />;
-      // case 'change-password':
-      //   return <ChangePassword />;
+       case 'change-password':
+         return <ChangePassword />;
       case 'language':
         return <Languages/>
       case 'profile-settings':
@@ -56,7 +56,7 @@ const Settings = () => {
                 <nav className="flex min-w-[240px] flex-col gap-1 p-1.5 dark:text-slate-100 mt-3">
                   {[
                     { id: 'profile-settings', label: 'Profile Settings' },
-                    // { id: 'change-password', label: 'Change Password' },
+                    { id: 'change-password', label: 'Change Password' },
                     { id: 'theme', label: 'Theme' },
                     { id: 'language', label: 'Language' },
                     { id: 'app-info', label: 'App Information' },
