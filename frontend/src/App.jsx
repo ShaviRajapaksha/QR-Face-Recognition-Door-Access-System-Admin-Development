@@ -4,7 +4,6 @@ import { ThemeProvider } from "../context/ThemeContext";
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 
-import Login from './pages/Logintest';
 import Dashboardtest from './pages/Dashboardtest';
 import AdminProfile from './pages/AdminProfile';
 import AdminUsers from './pages/AdminUsers';
@@ -21,7 +20,6 @@ import QRGenerator from './pages/QRGenerator';
 import Settings from './pages/Settings';
 import UserProfile from './pages/UserProfile';
 import Users from './pages/Users';
-import LandingPage from './pages/LandingPage';
 import CompanyRequest from './pages/CompanyRequest';
 import AuditLogs from './pages/AuditLogsPage';
 import Payment from './pages/Payment';
@@ -35,9 +33,7 @@ const App = () => {
         <Router>
           <Routes>
             {/* Public Routes */}
-            <Route path="/landing" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
-            <Route path="/logintest" element={<Login />} />
             <Route path="/notify" element={<PaymentSuccess />} />
 
             {/* Protected for All Authenticated Users */}
