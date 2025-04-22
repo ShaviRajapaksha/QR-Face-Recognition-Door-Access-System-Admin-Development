@@ -8,6 +8,7 @@ const nodemailer = require('nodemailer');
 const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcrypt');
+const Company = require('../models/Company');
 
 // Configure email transporter
 const transporter = nodemailer.createTransport({
@@ -93,6 +94,54 @@ const registerUser = async (req, res) => {
       });
     }
 
+    // Fetch the company details (assuming companyId is in req)
+    const company = await Company.findById(req.companyId);
+    console.log('Company details:', company); // Log the company details
+    if (!company) {
+      return res.status(404).json({
+        error: 'Company not found',
+      });
+    }
+
+    // Check company package and number of users
+    if (company.package === 'Starter') {
+      const companyUsers = await User.find({ company: company._id });
+      if (companyUsers.length >= 50) {
+        return res.status(400).json({
+          error: 'Cannot register more than 25 users for a Starter package',
+        });
+      }
+    } else if (company.package === 'Essential' || company.package === 'Premium') {
+      const companyUsers = await User.find({ company: company._id });
+      if (companyUsers.length >= 300) {
+        return res.status(400).json({
+          error: 'Cannot register more than 50 users for Essential or Premium package',
+        });
+      }
+    } else if (company.package?.startsWith('Custom')) {
+      const customParts = company.package.match(/Custom\s+([\d/]+)/);
+      let maxUsers = null;
+    
+      if (customParts) {
+        const numbers = customParts[1].split('/');
+        maxUsers = parseInt(numbers[numbers.length - 1], 10); // Get the last number (e.g. 3)
+      }
+    
+      if (!maxUsers || isNaN(maxUsers)) {
+        console.log("❌ Invalid custom package format:", company.package);
+        return res.status(400).json({ error: 'Invalid custom package format' });
+      }
+    
+      const companyUsers = await User.find({ company: company._id });
+      console.log(`👥 Current users: ${companyUsers.length} / Max allowed: ${maxUsers}`);
+    
+      if (companyUsers.length >= maxUsers) {
+        return res.status(400).json({
+          error: `Cannot register more than ${maxUsers} users for subcribed Custom package`,
+        });
+      }
+    }
+    
     // Hash password
     const hashedPassword = await hashPassword(password);
 
