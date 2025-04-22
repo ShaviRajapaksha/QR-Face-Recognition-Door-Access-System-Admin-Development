@@ -169,14 +169,15 @@ const RecentAccessDoors = ({ accessRecords, companyName, handleDeleteRecords }) 
           >
             <FaFilePdf /> Generate Report
           </button>
-          {hasRecentRecords && (
-            <button
-              onClick={handleOpenDeleteModal}
-              className="px-4 py-2 rounded bg-red-600 text-white hover:bg-red-700"
-            >
-              Delete All Records
-            </button>
-          )}
+          <button
+            onClick={handleOpenDeleteModal}
+            className={`px-4 py-2 rounded text-white ${
+              hasRecentRecords ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-400 cursor-not-allowed'
+            }`}
+            disabled={!hasRecentRecords}
+          >
+            Delete All Records
+          </button>
         </div>
       </div>
 
