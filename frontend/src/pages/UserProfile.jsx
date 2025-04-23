@@ -20,7 +20,6 @@ const UserProfile = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
-  console.log("User:", user);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [pendingRequests, setPendingRequests] = useState([]);
@@ -30,7 +29,6 @@ const UserProfile = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedDoorLocation, setSelectedDoorLocation] = useState('');
   const [doors, setDoors] = useState([]);
-  console.log("Doors:", doors);
   const [isPermissionModalOpen, setIsPermissionModalOpen] = useState(false);
   const [permissionFormData, setPermissionFormData] = useState({
     userId: user?.userId || '',
@@ -153,15 +151,15 @@ const UserProfile = () => {
       try {
         const token = localStorage.getItem("token");
         const response = await axios.get('/api/doors', {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });
-        setDoors(response.data);
-        console.log("Doors:", response.data);
+        console.log("Doors data:", response.data.doors); // Debugging line
+        // Ensure response.data is an array
+        setDoors(response.data.doors || []);
       } catch (err) {
         console.error("Error fetching doors:", err);
+        setDoors([]); // Reset to empty array on error
       }
     };
   
@@ -549,24 +547,23 @@ const UserProfile = () => {
                   Door Access
                 </label>
                 <select
-                  name="door"
-                  value={permissionFormData.door}
-                  onChange={(e) => {
-                    handlePermissionChange(e);
-                    // Find the selected door's location
-                    const selectedDoor = doors.find(door => door._id === e.target.value);
-                    setSelectedDoorLocation(selectedDoor?.location || '');
-                  }}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
-                  required
-                >
-                  <option value="">Select Door</option>
-                  {doors.map(door => (
-                    <option key={door._id} value={door._id}>
-                      {door.doorCode} - {door.roomName}
-                    </option>
-                  ))}
-                </select>
+  name="door"
+  value={permissionFormData.door}
+  onChange={(e) => {
+    handlePermissionChange(e);
+    const selectedDoor = doors.find(door => door._id === e.target.value);
+    setSelectedDoorLocation(selectedDoor?.location || '');
+  }}
+  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
+  required
+>
+  <option value="">Select Door</option>
+  {doors?.map(door => (
+    <option key={door._id} value={door._id}>
+      {door.doorCode} - {door.roomName}
+    </option>
+  ))}
+</select>
               </div>
               {selectedDoorLocation && (
                 <div className="mb-2">
