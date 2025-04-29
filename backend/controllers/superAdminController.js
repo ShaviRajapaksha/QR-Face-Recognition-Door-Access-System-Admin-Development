@@ -67,11 +67,9 @@ const createCompany = async (req, res) => {
   if (packageType === 'Premium') {
     expiredDate = new Date(today);
     expiredDate.setDate(today.getDate() + 366);
-  } else if (packageType === 'Essential' || packageType === 'Starter') {
+  } else {
     expiredDate = new Date(today);
     expiredDate.setDate(today.getDate() + 31);
-  } else {
-    return res.status(400).json({ error: 'Invalid package type' });
   }
   try {
     const company = new Company({ name, address, package: packageType, expiredDate });
@@ -93,9 +91,24 @@ const createAdminUser = async (req, res) => {
 
     if (company.package === 'Starter') {
       const adminCount = await AdminUser.countDocuments({ company: companyId });
-
       if (adminCount >= 5) {
         return res.status(400).json({ error: 'Cannot create more than 5 admins for a Starter package' });
+      }
+    } else if (company.package === 'Essential') {
+      const adminCount = await AdminUser.countDocuments({ company: companyId });
+      if (adminCount >= 20) {
+        return res.status(400).json({ error: 'Cannot create more than 20 admins for an Essential package' });
+      }
+    } else if (company.package === 'Premium') {
+      const adminCount = await AdminUser.countDocuments({ company: companyId });
+      if (adminCount >= 20) {
+        return res.status(400).json({ error: 'Cannot create more than 20 admins for a Premium package' });
+      }
+    } else if (company.package?.startsWith('Custom')) {
+      const adminCount = await AdminUser.countDocuments({ company: companyId });
+      const customAdmins = parseInt(company.package.split(' ')[1], 10);
+      if (adminCount >= customAdmins) {
+        return res.status(400).json({ error: `Cannot create more than ${customAdmins} admins for a Custom package` });
       }
     }
     const hashedPassword = await bcrypt.hash(password, 10);

@@ -56,7 +56,17 @@ const DoorSection = ({ doors, setDoors, companyPackage }) => {
     setCurrentPage(0); // Reset to the first page when filtering
   };
 
-  const isAddButtonDisabled = companyPackage === 'Starter' && filteredDoors.length >= 20;
+  let isAddButtonDisabled = false;
+
+  if (companyPackage === 'Starter') {
+    isAddButtonDisabled = filteredDoors.length >= 20;
+  } else if (companyPackage === 'Essential' || companyPackage === 'Premium') {
+    isAddButtonDisabled = filteredDoors.length >= 50;
+  } else if (companyPackage?.startsWith('Custom')) {
+    const parts = companyPackage.split(' ')[1]?.split('/');
+    const customDoorLimit = parseInt(parts?.[1], 10) || 0;
+    isAddButtonDisabled = filteredDoors.length >= customDoorLimit;
+  }
 
   return (
     <div className="p-4 border dark:border-none rounded-lg shadow-sm bg-white dark:bg-slate-600">

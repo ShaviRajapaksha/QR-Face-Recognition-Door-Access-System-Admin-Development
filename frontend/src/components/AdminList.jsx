@@ -121,8 +121,13 @@ const AdminList = () => {
       await fetchAdminUsers();
       setIsModalVisible(false);
     } catch (err) {
-      setError('Failed to create admin user');
-      toast.error("Failed to create admin user. Please try again.");
+      console.error("Error creating admin user:", err);
+      if (err.response) {
+        const errorMessage = err.response.data.error || err.response.data.message || err.response.statusText;
+        toast.error(`${errorMessage}`);
+      } else {
+        setError("An error occurred, please try again later.");
+      }
       setSuccess('');
     }
   };

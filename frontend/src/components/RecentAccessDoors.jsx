@@ -1,15 +1,24 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { jsPDF } from 'jspdf';
+import { FaFilePdf } from "react-icons/fa";
+import ConfirmationModal from './ConfirmationModal';
 
-const RecentAccessDoors = ({ accessRecords, companyName }) => {
+const RecentAccessDoors = ({ accessRecords, companyName, handleDeleteRecords }) => {
   const itemsPerPage = 8;
   const [currentPage, setCurrentPage] = useState(0);
   const [selectedDate, setSelectedDate] = useState('');
   const [filteredRecords, setFilteredRecords] = useState(accessRecords);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
   const totalPages = Math.ceil(filteredRecords.length / itemsPerPage);
+
+  useEffect(() => {
+    setFilteredRecords(accessRecords);
+    setCurrentPage(0);
+    setSelectedDate(''); // Optional: Reset date filter after deletion
+  }, [accessRecords]);
 
   const currentRecords = filteredRecords.slice(
     currentPage * itemsPerPage,
@@ -47,7 +56,7 @@ const RecentAccessDoors = ({ accessRecords, companyName }) => {
   
     setFilteredRecords(filtered);
     setCurrentPage(0);
-  };  
+  };
 
   const handleGenerateReport = () => {
     if (!selectedDate) {
@@ -125,7 +134,21 @@ const RecentAccessDoors = ({ accessRecords, companyName }) => {
     doc.save("Access_Records_Report.pdf");
     toast.success('Report Generated');
   };
-  
+
+  const handleOpenDeleteModal = () => setIsDeleteModalOpen(true);
+  const handleCloseDeleteModal = () => setIsDeleteModalOpen(false);
+  const handleConfirmDelete = () => {
+    handleDeleteRecords();
+    setIsDeleteModalOpen(false);
+  };
+
+  const hasRecentRecords = accessRecords.some((record) => {
+    const entryDate = new Date(record.entryTime);
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    return entryDate < thirtyDaysAgo;
+  });  
+
   return (
     <div className="p-4 border dark:border-none rounded-lg shadow-sm bg-white dark:bg-slate-600">
       <ToastContainer />
@@ -142,9 +165,18 @@ const RecentAccessDoors = ({ accessRecords, companyName }) => {
           />
           <button
             onClick={handleGenerateReport}
-            className="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700"
+            className="flex items-center gap-2 px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700"
           >
-            Generate Report
+            <FaFilePdf /> Generate Report
+          </button>
+          <button
+            onClick={handleOpenDeleteModal}
+            className={`px-4 py-2 rounded text-white ${
+              hasRecentRecords ? 'bg-red-600 hover:bg-red-700' : 'bg-gray-400 cursor-not-allowed'
+            }`}
+            disabled={!hasRecentRecords}
+          >
+            Delete All Records
           </button>
         </div>
       </div>
@@ -202,7 +234,7 @@ const RecentAccessDoors = ({ accessRecords, companyName }) => {
             <button
               key={index}
               onClick={() => handlePageClick(index)}
-              className={`px-3 py-1 rounded ${currentPage === index ? 'bg-blue-700 dark:bg-slate-800 text-white' : 'bg-gray-200 dark:bg-slate-500 dark:text-gray-100 text-gray-600 hover:bg-gray-300'}`}
+              className={`px-4 py-2 rounded ${currentPage === index ? 'bg-blue-600 dark:bg-slate-800 text-white' : 'bg-gray-200 dark:bg-slate-500 text-gray-700 dark:text-slate-300'}`}
             >
               {index + 1}
             </button>
@@ -217,6 +249,13 @@ const RecentAccessDoors = ({ accessRecords, companyName }) => {
           Next
         </button>
       </div>
+
+      <ConfirmationModal
+        isOpen={isDeleteModalOpen}
+        onClose={handleCloseDeleteModal}
+        onConfirm={handleConfirmDelete}
+        message="Are you sure you want to delete all records? This action cannot be undone."
+      />
     </div>
   );
 };
