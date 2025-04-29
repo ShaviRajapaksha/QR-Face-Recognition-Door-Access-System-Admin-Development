@@ -43,7 +43,8 @@ const makePermissionRequest = async (req, res) => {
       outTime,
       date: new Date(date),
       message,
-      status: "Approved"
+      status: "Approved",
+      defaultAccess
     });
 
     const savedRequest = await newRequest.save();
