@@ -32,17 +32,19 @@ const permissionRequestSchema = new Schema(
     },
     inTime: {
       type: String,
-
+      required: true,
     },
     outTime: {
       type: String,
-
+      required: true,
     },
     date: {
       type: Date,
+      required: true,
     },
     message: {
       type: String,
+      required: true,
     },
     requestTime: {
       type: Date,
@@ -52,10 +54,6 @@ const permissionRequestSchema = new Schema(
       type: String,
       enum: ["Pending", "Approved", "Rejected"],
       default: "Pending",
-    },
-    defaultAccess: {
-      type: Boolean,
-      default: false,
     },
     notificationStatus: {
       type: String,
