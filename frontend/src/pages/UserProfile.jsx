@@ -15,12 +15,12 @@ import UPDoorAccess from "../components/UPDoorAccess";
 import UPHistory from "../components/UPHistory";
 import UPPermissionRequests from "../components/UPPermissionRequests";
 import UPRejectedPermissionRequests from "../components/UPRejectedPermissionRequests";
+import PermissionModal from '../components/PermissionModal';
 
 const UserProfile = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
-  console.log("User:", user);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [pendingRequests, setPendingRequests] = useState([]);
@@ -30,7 +30,6 @@ const UserProfile = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedDoorLocation, setSelectedDoorLocation] = useState('');
   const [doors, setDoors] = useState([]);
-  console.log("Doors:", doors);
   const [isPermissionModalOpen, setIsPermissionModalOpen] = useState(false);
   const [permissionFormData, setPermissionFormData] = useState({
     userId: user?.userId || '',
@@ -56,12 +55,24 @@ const UserProfile = () => {
   });
   const [initialUserData, setInitialUserData] = useState(null);
   const [isSaveButtonVisible, setIsSaveButtonVisible] = useState(false);
+  const [permissionType, setPermissionType] = useState('door'); // 'door' or 'gate'
+  const [selectedGates, setSelectedGates] = useState([]);
 
   // Get current date and time
   const now = new Date();
   const currentDate = now.toISOString().split('T')[0];
   const currentTime = now.toTimeString().slice(0, 5); // HH:MM format
 
+  // Toggle function
+const togglePermissionType = () => {
+  setPermissionType(prev => prev === 'door' ? 'gate' : 'door');
+  // Reset selections when toggling
+  setPermissionFormData(prev => ({
+    ...prev,
+    door: ''
+  }));
+  setSelectedGates([]);
+};
   //user permition validation
   const validateTimes = () => {
     const errors = {};
@@ -153,15 +164,15 @@ const UserProfile = () => {
       try {
         const token = localStorage.getItem("token");
         const response = await axios.get('/api/doors', {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
           withCredentials: true,
         });
-        setDoors(response.data);
-        console.log("Doors:", response.data);
+        console.log("Doors data:", response.data.doors); // Debugging line
+        // Ensure response.data is an array
+        setDoors(response.data.doors || []);
       } catch (err) {
         console.error("Error fetching doors:", err);
+        setDoors([]); // Reset to empty array on error
       }
     };
   
@@ -218,29 +229,57 @@ const UserProfile = () => {
   };
   // Add form submission handler
   const handlePermissionSubmit = async () => {
+    if (permissionType === 'door' && !permissionFormData.door) {
+      toast.error("Please select a door");
+      return;
+    }
+  
+    if (permissionType === 'gate' && selectedGates.length === 0) {
+      toast.error("Please select at least one gate");
+      return;
+    }
+  
     if (!validateTimes()) {
       toast.error("Please fix validation errors before submitting");
       return;
     }
-
+  
     try {
       const token = localStorage.getItem("token");
-      await axios.post('/api/permission-requests/make', {
-        user: user._id,
-        door: permissionFormData.door,
-        date: permissionFormData.date,
-        inTime: permissionFormData.inTime,
-        outTime: permissionFormData.outTime,
-        message: permissionFormData.message,
-        status: 'Approved'
-      }, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        withCredentials: true,
-      });
       
-      toast.success("Permission request submitted successfully!");
+      if (permissionType === 'door') {
+        // Single door permission
+        await axios.post('/api/permission-requests/make', {
+          user: user._id,
+          door: permissionFormData.door,
+          date: permissionFormData.date,
+          inTime: permissionFormData.inTime,
+          outTime: permissionFormData.outTime,
+          message: permissionFormData.message,
+          status: 'Approved'
+        }, {
+          headers: { Authorization: `Bearer ${token}` },
+          withCredentials: true,
+        });
+      } else {
+        // Multiple gate permissions
+        await Promise.all(selectedGates.map(gateId => 
+          axios.post('/api/permission-requests/make', {
+            user: user._id,
+            door: gateId,
+            date: permissionFormData.date,
+            inTime: permissionFormData.inTime,
+            outTime: permissionFormData.outTime,
+            message: permissionFormData.message,
+            status: 'Approved'
+          }, {
+            headers: { Authorization: `Bearer ${token}` },
+            withCredentials: true,
+          })
+        ));
+      }
+      
+      toast.success(`Permission request${selectedGates.length > 1 ? 's' : ''} submitted successfully!`);
       setIsPermissionModalOpen(false);
     } catch (err) {
       console.error("Error submitting permission request:", err);
@@ -527,148 +566,13 @@ const UserProfile = () => {
             </div>
           </Modal>
           {/* giver permission model */}
-          <Modal isVisible={isPermissionModalOpen} onClose={() => setIsPermissionModalOpen(false)}>
-            <h2 className="text-xl text-slate-700 dark:text-slate-200 font-bold mb-4">
-              Create Permission Request
-            </h2>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-slate-700 dark:text-slate-200 mb-2">
-                  User ID
-                </label>
-                <input
-                  type="text"
-                  value={permissionFormData.userId}
-                  className="w-full px-4 py-2 border rounded-lg bg-gray-100 dark:bg-slate-600 dark:text-slate-100"
-                  disabled
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 dark:text-slate-200 mb-2">
-                  Door Access
-                </label>
-                <select
-                  name="door"
-                  value={permissionFormData.door}
-                  onChange={(e) => {
-                    handlePermissionChange(e);
-                    // Find the selected door's location
-                    const selectedDoor = doors.find(door => door._id === e.target.value);
-                    setSelectedDoorLocation(selectedDoor?.location || '');
-                  }}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
-                  required
-                >
-                  <option value="">Select Door</option>
-                  {doors.map(door => (
-                    <option key={door._id} value={door._id}>
-                      {door.doorCode} - {door.roomName}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {selectedDoorLocation && (
-                <div className="mb-2">
-                  <p className="text-slate-700 dark:text-slate-300">
-                    <strong>Location:</strong> {selectedDoorLocation}
-                  </p>
-                </div>
-              )}
-              <div>
-                <label className="block text-slate-700 dark:text-slate-200 mb-2">
-                  Date
-                </label>
-                <input
-                  type="date"
-                  name="date"
-                  min={currentDate}
-                  value={permissionFormData.date}
-                  onChange={(e) => {
-                    handlePermissionChange(e);
-                    validateTimes();
-                  }}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
-                  required
-                />
-                {validationErrors.date && (
-                  <p className="text-red-500 text-sm mt-1">{validationErrors.date}</p>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-              <div>
-                  <label className="block text-slate-700 dark:text-slate-200 mb-2">
-                    In Time
-                  </label>
-                  <input
-                    type="time"
-                    name="inTime"
-                    min={permissionFormData.date === currentDate ? currentTime : undefined}
-                    value={permissionFormData.inTime}
-                    onChange={(e) => {
-                      handlePermissionChange(e);
-                      validateTimes();
-                    }}
-                    className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
-                    required
-                  />
-                  {validationErrors.inTime && (
-                    <p className="text-red-500 text-sm mt-1">{validationErrors.inTime}</p>
-                  )}
-                </div>
-
-                <div>
-                <label className="block text-slate-700 dark:text-slate-200 mb-2">
-                  Out Time
-                </label>
-                <input
-                  type="time"
-                  name="outTime"
-                  min={permissionFormData.inTime || undefined}
-                  value={permissionFormData.outTime}
-                  onChange={(e) => {
-                    handlePermissionChange(e);
-                    validateTimes();
-                  }}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
-                  required
-                />
-                {validationErrors.outTime && (
-                  <p className="text-red-500 text-sm mt-1">{validationErrors.outTime}</p>
-                )}
-              </div>
-              </div>
-
-              <div>
-                <label className="block text-slate-700 dark:text-slate-200 mb-2">
-                  Message
-                </label>
-                <textarea
-                  name="message"
-                  value={permissionFormData.message}
-                  onChange={handlePermissionChange}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-slate-600 dark:text-slate-100 focus:ring-blue-400"
-                  rows="3"
-                ></textarea>
-              </div>
-
-              <div className="flex justify-end gap-2 mt-6">
-                <button
-                  onClick={() => setIsPermissionModalOpen(false)}
-                  className="bg-gray-500 dark:bg-slate-500 text-white px-4 py-2 rounded"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handlePermissionSubmit}
-                  className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
-                >
-                  Submit
-                </button>
-              </div>
-            </div>
-          </Modal>
+          {/* Permission Modal */}
+          <PermissionModal
+            isVisible={isPermissionModalOpen}
+            onClose={() => setIsPermissionModalOpen(false)}
+            user={user}
+            doors={doors}
+          />       
           {/* Delete User Modal */}
           <ConfirmationModal
             isOpen={isDeleteModalOpen}
