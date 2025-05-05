@@ -75,6 +75,7 @@ const LoginPage = () => {
               Log In
             </button>
           </form>
+
         </div>
 
         <div className="w-1/2 relative">
