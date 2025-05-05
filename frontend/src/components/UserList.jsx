@@ -133,7 +133,6 @@ const UserList = () => {
     try {
       const token = localStorage.getItem('token');
       
-      // Send the registration data to the backend
       const response = await axios.post('/api/users/register', newUser, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -141,41 +140,37 @@ const UserList = () => {
         withCredentials: true,
       });
   
-      // Check for a successful response (status code 2xx)
-      if (response.status >= 200 && response.status < 300) {
-        // If registration is successful, show success toast
-        setIsModalVisible(false);
-        setNewUser({
-          firstName: '',
-          lastName: '',
-          userId: '',
-          email: '',
-          password: '',
-        });
-  
-        const usersResponse = await axios.get('/api/users', {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          withCredentials: true,
-        });
-  
-        const sortedUsers = [...usersResponse.data].sort(
-          (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
-        );
-  
-        setUsers(sortedUsers);
-        setFilteredUsers(sortedUsers);
-  
-        // Show success toast only after the user is registered
-        toast.success('User created successfully');
-      } else {
-        // If the backend responds with an error status, show error toast
-        toast.error(response.data.error || 'Error registering user');
+      if (response.data.error) {
+        // Show error toast if there's an error in the response
+        toast.error(response.data.error);
+        return;
       }
   
+      // Only proceed if registration was successful
+      setIsModalVisible(false);
+      setNewUser({
+        firstName: '',
+        lastName: '',
+        userId: '',
+        email: '',
+        password: '',
+      });
+
+      const usersResponse = await axios.get('/api/users', {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        withCredentials: true,
+      });
+
+      const sortedUsers = [...usersResponse.data].sort(
+        (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+      );
+
+      setUsers(sortedUsers);
+      setFilteredUsers(sortedUsers);
+      toast.success('User created successfully');
     } catch (err) {
-      // Catch unexpected errors, such as network issues
       console.error(err);
       toast.error(err.response?.data?.error || err.message || 'Something went wrong');
     }

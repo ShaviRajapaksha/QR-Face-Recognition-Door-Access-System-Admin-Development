@@ -9,6 +9,8 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcrypt');
 const Company = require('../models/Company');
+const PlanLimits = require('../models/PlanLimits');
+const { start } = require('repl');
 
 // Configure email transporter
 const transporter = nodemailer.createTransport({
@@ -103,45 +105,25 @@ const registerUser = async (req, res) => {
       });
     }
 
-    // Check company package and number of users
-    if (company.package === 'Starter') {
-      const companyUsers = await User.find({ company: company._id });
-      if (companyUsers.length >= 50) {
-        return res.status(400).json({
-          error: 'Cannot register more than 25 users for a Starter package',
-        });
-      }
-    } else if (company.package === 'Essential' || company.package === 'Premium') {
-      const companyUsers = await User.find({ company: company._id });
-      if (companyUsers.length >= 300) {
-        return res.status(400).json({
-          error: 'Cannot register more than 50 users for Essential or Premium package',
-        });
-      }
-    } else if (company.package?.startsWith('Custom')) {
-      const customParts = company.package.match(/Custom\s+([\d/]+)/);
-      let maxUsers = null;
-    
-      if (customParts) {
-        const numbers = customParts[1].split('/');
-        maxUsers = parseInt(numbers[numbers.length - 1], 10); // Get the last number (e.g. 3)
-      }
-    
-      if (!maxUsers || isNaN(maxUsers)) {
-        console.log("❌ Invalid custom package format:", company.package);
-        return res.status(400).json({ error: 'Invalid custom package format' });
-      }
-    
-      const companyUsers = await User.find({ company: company._id });
-      console.log(`👥 Current users: ${companyUsers.length} / Max allowed: ${maxUsers}`);
-    
-      if (companyUsers.length >= maxUsers) {
-        return res.status(400).json({
-          error: `Cannot register more than ${maxUsers} users for subcribed Custom package`,
-        });
-      }
+    // Check user limits based on package type
+    const companyUsers = await User.find({ company: company._id });
+    let maxUsers;
+
+    if (company.package.startsWith('Custom')) {
+      // For format "Custom 2/3/4", get the last number (4) as the user limit
+      const parts = company.package.split('/');
+      maxUsers = parseInt(parts[parts.length - 1], 10) || 0;
+    } else {
+      const planLimits = await PlanLimits.findOne({ packageType: company.package });
+      maxUsers = planLimits?.maxUsers || 0;
     }
-    
+
+    if (companyUsers.length >= maxUsers) {
+      return res.status(400).json({
+        error: `Cannot register more than ${maxUsers} users for ${company.package} package`
+      });
+    }
+
     // Hash password
     const hashedPassword = await hashPassword(password);
 
