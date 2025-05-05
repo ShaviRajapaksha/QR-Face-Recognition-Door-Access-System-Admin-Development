@@ -13,7 +13,7 @@ const companyRequestSchema = new Schema(
       }
     ],
     status: {type: String, default: 'Pending' },
-    package: { type: String, required: true },
+    packageType: { type: String, required: true },
     payment: { type: Boolean, default: false },
   },
   { timestamps: true }

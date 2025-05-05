@@ -1,13 +1,63 @@
 const bcrypt = require('bcrypt');
-const { sendRegistrationEmail } = require('./EmailController');
 const AdminUser = require('../models/AdminUser');
 const Company = require('../models/Company');
 const CompanyRequest = require('../models/CompanyRequest');
 const Payment = require('../models/payment'); // Assuming you have a Payment model
+const nodemailer = require('nodemailer');
+const fs = require('fs');
+const path = require('path');
+
+// Configure email transporter
+const transporter = nodemailer.createTransport({
+  host: process.env.EMAIL_HOST,
+  port: process.env.EMAIL_PORT,
+  secure: false, // true for 465, false for other ports
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASSWORD
+  },
+  tls: {
+    rejectUnauthorized: false
+  }
+});
+
+const sendRegistrationEmail = async (email, password) => {
+  try {
+    const pdfPath = path.join(__dirname, '../resources/Admin-Guide-SecurePassAI.pdf');
+    const pdfAttachment = fs.readFileSync(pdfPath);
+
+    const mailOptions = {
+      from: `SLT mobitel <${process.env.EMAIL_USER}>`,
+      to: email,
+      subject: 'Registration Successful',
+      html: `
+        <div style="font-family: Arial, sans-serif; padding: 20px;">
+          <h2 style="color: #2563eb;">Welcome to Our System</h2>
+          <div style="background: #f3f4f6; padding: 20px; border-radius: 8px;">
+            <p>Your account has been successfully created!</p>
+            <p><strong>Email:</strong> ${email}</p>
+            <p><strong>Password:</strong> ${password}</p>
+            <p style="color: #ef4444;">Please keep your credentials secure and do not share them with anyone.</p>
+          </div>
+          <p style="margin-top: 20px;">Find attached our welcome documentation.</p>
+        </div>
+      `,
+      attachments: [{
+        filename: 'Admin-Guide-SecurePassAI.pdf',
+        content: pdfAttachment
+      }]
+    };
+
+    await transporter.sendMail(mailOptions);
+  } catch (error) {
+    console.error('Error sending registration email:', error);
+    throw error;
+  }
+};
 
 // Create Company Request
 const createCompanyRequest = async (req, res) => {
-  const { name, address, admins, package } = req.body;
+  const { name, address, admins, packageType } = req.body;
 
   // Check for required fields
   if (!name) {
@@ -19,8 +69,8 @@ const createCompanyRequest = async (req, res) => {
   if (!admins || !Array.isArray(admins) || admins.length === 0) {
     return res.status(400).json({ error: 'At least one admin is required' });
   }
-  if (!package) {
-    return res.status(400).json({ error: 'Company package is required' });
+  if (!packageType) {
+    return res.status(400).json({ error: 'Company package type is required' });
   }
 
   // Check if admins are valid
@@ -31,9 +81,13 @@ const createCompanyRequest = async (req, res) => {
   }
 
   try {
-    const companyRequest = new CompanyRequest({ name, address, admins, package });
-    await companyRequest.save();
-    res.status(201).json({ message: 'Company created successfully', companyRequest });
+    const companyRequest = new CompanyRequest({ name, address, admins, packageType });
+    const savedRequest = await companyRequest.save();
+    const responseData = savedRequest.toObject ? savedRequest.toObject() : savedRequest;
+    res.status(201).json({ 
+      message: 'Company created successfully', 
+      companyRequest: responseData 
+    });
   } catch (error) {
     console.error('Error creating company request:', error);
     res.status(500).json({ error: 'Server error' });
@@ -137,14 +191,14 @@ const toggleCompanyRequestStatus = async (req, res) => {
     }
 
     if (status === 'Approve') {
-      const { name, address, package } = companyRequest;
+      const { name, address, packageType } = companyRequest;
 
       let expiredDate;
       const today = new Date();
 
-      if (package === '7days') {
-        expiredDate = new Date(today.setDate(today.getDate() + 8));  // Add 8 days
-      } else if (package === '30daysLimited' || package === '30daysUnlimited') {
+      if (packageType === 'Premium') {
+        expiredDate = new Date(today.setDate(today.getDate() + 366));  // Add 366 days
+      } else if (packageType === 'Starter' || packageType === 'Essential') {
         expiredDate = new Date(today.setDate(today.getDate() + 31));  // Add 31 days
       }
 
@@ -153,7 +207,7 @@ const toggleCompanyRequestStatus = async (req, res) => {
         name,
         address,
         status: 'active',  // Set to active when approved
-        package,
+        package: packageType,
         expiredDate,
       });
       await company.save();
@@ -215,7 +269,7 @@ const toggleCompanyRequestStatus = async (req, res) => {
     }
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ message: 'Error processing company request' });  // Updated error message
   }
 };
 

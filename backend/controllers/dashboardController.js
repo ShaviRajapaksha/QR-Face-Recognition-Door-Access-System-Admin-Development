@@ -15,9 +15,9 @@ const getDashboardMetrics = async (req, res) => {
     const totalDoorsCount = await Door.countDocuments();
     const totalHistoriesCount = await History.countDocuments();
     const totalMessagesCount = await Message.countDocuments();
-    const totalPendingRequestCount = await CompanyRequest.countDocuments({ status: 'Pending', payment: false });
+    const totalPendingRequestCount = await CompanyRequest.countDocuments({ status: { $exists: false }, payment: false });
     const totalRejectedRequestCount = await CompanyRequest.countDocuments({ status: 'Rejected' });
-    const totalPaidRequestCount = await CompanyRequest.countDocuments({ status: 'Pending', payment: true });
+    const totalPaidRequestCount = await CompanyRequest.countDocuments({ status: { $exists: false }, payment: true });
 
     res.json({
       totalUsersCount,

@@ -109,6 +109,22 @@ const [accessRecords, setAccessRecords] = useState([]);
     }
   };
   
+  const handleDeleteRecords = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.delete(`/api/history/delete-all/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        withCredentials: true,
+      });
+      setAccessRecords([]);
+      toast.success(response.data.message || "Deleted all access records.");
+    } catch (error) {
+      console.error("Error deleting access records:", error);
+      toast.error("Failed to delete access records.");
+    }
+  };
 
   const handleCloseEditModal = () => {
     setIsEditModalOpen(false);
@@ -471,7 +487,7 @@ const [accessRecords, setAccessRecords] = useState([]);
             </table>
           </div>
           {/* Recent Access Doors Section */}
-          <RecentAccessDoors accessRecords={accessRecords} />
+          <RecentAccessDoors accessRecords={accessRecords} handleDeleteRecords={handleDeleteRecords} />
 
           {/* Edit Company Modal */}
           <Modal isVisible={isEditModalOpen} onClose={handleCloseEditModal}>

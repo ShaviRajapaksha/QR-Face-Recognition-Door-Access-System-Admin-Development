@@ -1,8 +1,8 @@
 import axios from "axios";
-import React, { useState, useEffect } from "react";
-import { FaEye, FaEyeSlash, FaPhone, FaThumbsUp } from "react-icons/fa";
-import { FcGoogle } from "react-icons/fc";
+import React, { useState } from "react";
+import { FaEye, FaEyeSlash, FaThumbsUp } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import logo from "../assets/logo.png";
 
 const LoginPage = () => {
@@ -10,46 +10,24 @@ const LoginPage = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [loggedIn, setLoggedIn] = useState(false); // State to track if user is logged in
   const navigate = useNavigate();
+  const { login } = useAuth();
 
-  useEffect(() => {
-    if (localStorage.getItem("token")) {
-      setLoggedIn(true);
-    }
-  }, []);
-
-  const handleLogin = async () => {
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
     try {
-      const response = await axios.post('/api/admin/login', {
-        email,
-        password,
-      });
-      localStorage.setItem("token", response.data.token);
-      localStorage.setItem("role", response.data.role);
-      
-      if (response.data.company) {
-        localStorage.setItem("companyName", response.data.company); 
-      }
-      console.log("Login successful, navigating to dashboard...");
-      setLoggedIn(true); // Set loggedIn to true after successful login
-      setTimeout(() => {
-        window.location.reload(); // Refresh the page after login
-      }, 2000); // You can adjust the delay as per your requirement
+      await login(email, password, navigate);
     } catch (err) {
       console.error("Login failed:", err);
-      if (err.response && err.response.data.error === 'Company is inactive. Cannot log in.') {
+      if (err.response?.data?.error === 'Company is inactive. Cannot log in.') {
         setError("Your company's account is inactive. Please contact support.");
-      } else if (err.response && err.response.data.error === 'Company subscription has expired. Cannot log in.') {
+      } else if (err.response?.data?.error === 'Company subscription has expired. Cannot log in.') {
         setError("Company subscription has expired. Cannot log in.");
       } else {
         setError("Invalid email or password");
       }
     }
-  };
-
-  const handleGoToDashboard = () => {
-    navigate("/dashboard");
   };
 
   return (
@@ -62,62 +40,42 @@ const LoginPage = () => {
 
           {error && <p className="text-red-500 mb-4">{error}</p>}
 
-          {!loggedIn ? (
-            <>
-          
-              <div className="w-full max-w-[350px] flex items-center mb-4">
-              </div>
+          <form onSubmit={handleSubmit} className="w-full max-w-[350px]">
+            <input
+              type="email"
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full px-4 py-2 border rounded-lg mb-4 focus:ring-2 focus:ring-green-500 outline-none"
+              required
+            />
 
+            <div className="relative mb-6">
               <input
-                type="email"
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full max-w-md px-4 py-2 border rounded-lg mb-4 mx-auto focus:ring-2 focus:ring-green-500 outline-none"
+                type={showPassword ? "text" : "password"}
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 outline-none"
+                required
               />
-
-              <div className="w-full max-w-md mx-auto relative">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                >
-                  {showPassword ? <FaEyeSlash /> : <FaEye />}
-                </button>
-              </div>
-
-              <div className="flex justify-between items-center w-full max-w-md mx-auto mt-4">
-                <label className="flex items-center">
-                  <input type="checkbox" className="mr-2" />
-                  <span className="text-gray-600 text-sm">Remember me</span>
-                </label>
-                {/* <a href="/recover" className="text-red-500 text-sm hover:underline">
-                  Recover Password
-                </a> */}
-              </div>
-
               <button
-                className="w-full max-w-md mx-auto mt-6 px-4 py-2 bg-green-500 text-white text-lg rounded-lg hover:bg-green-600 transition"
-                onClick={handleLogin}
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"
               >
-                Log In
+                {showPassword ? <FaEyeSlash /> : <FaEye />}
               </button>
-            </>
-          ) : (
-          <button
-            className="w-full max-w-md mx-auto mt-6 px-4 py-2 bg-blue-500 text-white text-lg rounded-lg hover:bg-blue-600 transition"
-            onClick={handleGoToDashboard}
+            </div>
+
+            <button
+              type="submit"
+              className="w-full px-4 py-2 bg-green-500 text-white text-lg rounded-lg hover:bg-green-600 transition"
             >
-            Go to Dashboard
-          </button>
-    	)}
+              Log In
+            </button>
+          </form>
+
         </div>
 
         <div className="w-1/2 relative">
