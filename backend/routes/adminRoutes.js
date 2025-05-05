@@ -4,6 +4,7 @@ const { createCompany, createAdminUser,getDoorsByAdmin,getUsersByAdmin, getDoors
 const { getCompaniesWithAdmins, getCompanies, getCompanyById, updateCompany, deleteCompany, addLocation, deleteLocation, checkCompanyNameAndAddressUnique, toggleCompanyStatus } = require('../controllers/companyController');
 const { authMiddleware, roleMiddleware } = require('../middleware/authMiddleware');
 const { toggleCompanyRequestStatus } = require('../controllers/companyRequestController');
+const { getPlanLimits, updatePlanLimits } = require('../controllers/planLimitsController');
 const router = express.Router();
 
 // Login an admin user
@@ -84,5 +85,11 @@ router.patch('/companies/toggle-status/:companyId', authMiddleware, roleMiddlewa
 
 // change status in company request
 router.patch('/company-request/:id/status', authMiddleware, roleMiddleware(['SuperAdmin']), toggleCompanyRequestStatus);
+
+// Get plan limits
+router.get('/plan-limits', authMiddleware, roleMiddleware(['SuperAdmin']), getPlanLimits);
+
+// Update plan limits
+router.put('/plan-limits/:packageType', authMiddleware, roleMiddleware(['SuperAdmin']), updatePlanLimits);
 
 module.exports = router;

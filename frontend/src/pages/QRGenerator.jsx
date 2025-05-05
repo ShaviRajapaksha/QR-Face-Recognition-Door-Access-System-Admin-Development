@@ -84,11 +84,17 @@ const QRGenerator = () => {
       toast.success(response.data.message);
       navigate('/doors'); // Navigate to the doors page after successful save
     } catch (error) {
-      if (error.response && error.response.status === 400 && error.response.data.message === "Door code already exists.") {
-        toast.error('Door code already exists. Please choose a different one.');
+      if (error.response && error.response.status === 400) {
+        if (error.response.data.message === "Door code already exists.") {
+          toast.error('Door code already exists. Please choose a different one.');
+        } else if (error.response.data.message === "Failed to save QR Code") {
+          toast.error("Door limit reached. Please upgrade your package to add more doors.");
+        } else {
+          toast.error(error.response.data.message || 'Failed to save QR Code');
+        }
       } else {
         console.error(error);
-        toast.error('Failed to save QR Code.');
+        toast.error('Failed to save QR Code');
       }
     }
   };

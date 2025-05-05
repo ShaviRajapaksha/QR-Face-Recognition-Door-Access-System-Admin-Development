@@ -10,19 +10,18 @@ import Languages from '../components/Languages';
 import ProfileSettings from '../components/ProfileSettings';
 import Sidebar from '../components/Sidebar';
 import ThemeChange from '../components/ThemeChange';
+import PlanLimitsSettings from '../components/PlanLimitsSettings';
 
 const Settings = () => {
   const [activeSection, setActiveSection] = useState('profile-settings'); // Default to ThemeChange
   const navigate = useNavigate();
 
-
-
   const renderActiveComponent = () => {
     switch (activeSection) {
       case 'theme':
         return <ThemeChange />;
-       case 'change-password':
-         return <ChangePassword />;
+      case 'change-password':
+        return <ChangePassword />;
       case 'language':
         return <Languages/>
       case 'profile-settings':
@@ -33,6 +32,8 @@ const Settings = () => {
         return <AdminContact/>
       case 'about-us':
         return <AboutUs/>
+      case 'plan-limits':
+        return <PlanLimitsSettings/>
       default:
         return null;
     }
@@ -62,7 +63,7 @@ const Settings = () => {
                     { id: 'app-info', label: 'App Information' },
                     { id: 'admin-contact', label: 'Emagency Contact' },
                     { id: 'about-us', label: 'About Us' },
-                    
+                    { id: 'plan-limits', label: 'Package Limits' },
                   ].map((item) => (
                     <div
                       key={item.id}
