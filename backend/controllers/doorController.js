@@ -142,11 +142,43 @@ const setdoorstatus = async (req, res) => {
   }
 };
 
+const setdoortype = async (req, res) => {
+  console.log("Setting door type...", req.body);
+  try {
+    const { doorType } = req.body;
+    
+    // Validate the input
+    if (!['Door', 'Gate'].includes(doorType)) {
+      return res.status(400).json({ message: 'Invalid door type' });
+    }
+
+    const updatedDoor = await Door.findByIdAndUpdate(
+      req.params.id,
+      { doorType },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedDoor) {
+      return res.status(404).json({ message: 'Door not found' });
+    }
+
+    res.json({
+      message: 'Door type updated successfully',
+      doorType: updatedDoor.doorType // Ensure this matches the frontend expectation
+    });
+    
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
 module.exports = {
   createDoor,
   getDoorById,
   getAllDoors,
   updateDoor,
   deleteDoor,
+  setdoortype,
   setdoorstatus,
 };
