@@ -8,6 +8,9 @@ const nodemailer = require('nodemailer');
 const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcrypt');
+const Company = require('../models/Company');
+const PlanLimits = require('../models/PlanLimits');
+const { start } = require('repl');
 
 // Configure email transporter
 const transporter = nodemailer.createTransport({
@@ -90,6 +93,34 @@ const registerUser = async (req, res) => {
     if (!password || password.length < 6) {
       return res.json({
         error: 'Password is required and should be min 6 characters long',
+      });
+    }
+
+    // Fetch the company details (assuming companyId is in req)
+    const company = await Company.findById(req.companyId);
+    console.log('Company details:', company); // Log the company details
+    if (!company) {
+      return res.status(404).json({
+        error: 'Company not found',
+      });
+    }
+
+    // Check user limits based on package type
+    const companyUsers = await User.find({ company: company._id });
+    let maxUsers;
+
+    if (company.package.startsWith('Custom')) {
+      // For format "Custom 2/3/4", get the last number (4) as the user limit
+      const parts = company.package.split('/');
+      maxUsers = parseInt(parts[parts.length - 1], 10) || 0;
+    } else {
+      const planLimits = await PlanLimits.findOne({ packageType: company.package });
+      maxUsers = planLimits?.maxUsers || 0;
+    }
+
+    if (companyUsers.length >= maxUsers) {
+      return res.status(400).json({
+        error: `Cannot register more than ${maxUsers} users for ${company.package} package`
       });
     }
 

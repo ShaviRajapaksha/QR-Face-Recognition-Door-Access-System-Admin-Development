@@ -131,44 +131,51 @@ const UserList = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      // First API call: Create user
       const token = localStorage.getItem('token');
-      await axios.post('/api/users/register', newUser, {
+      
+      const response = await axios.post('/api/users/register', newUser, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
         withCredentials: true,
       });
+  
+      if (response.data.error) {
+        // Show error toast if there's an error in the response
+        toast.error(response.data.error);
+        return;
+      }
+  
+      // Only proceed if registration was successful
       setIsModalVisible(false);
       setNewUser({
         firstName: '',
         lastName: '',
         userId: '',
         email: '',
-        password: ''
+        password: '',
       });
-      // Refresh the user list
-      const response = await axios.get('/api/users', {
+
+      const usersResponse = await axios.get('/api/users', {
         headers: {
           Authorization: `Bearer ${token}`,
         },
         withCredentials: true,
       });
-          // Sort users by createdAt descending
-    const sortedUsers = [...response.data].sort(
-      (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
-    );
 
-    setUsers(sortedUsers);
-    setFilteredUsers(sortedUsers);
-    toast.success('User created successfully');
-    
+      const sortedUsers = [...usersResponse.data].sort(
+        (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+      );
+
+      setUsers(sortedUsers);
+      setFilteredUsers(sortedUsers);
+      toast.success('User created successfully');
     } catch (err) {
       console.error(err);
-      toast.error('Error creating user');
+      toast.error(err.response?.data?.error || err.message || 'Something went wrong');
     }
   };
-
+  
   const handleRowClick = (id) => {
     navigate(`/users/${id}`);
   };

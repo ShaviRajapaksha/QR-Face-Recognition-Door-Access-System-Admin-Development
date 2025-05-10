@@ -10,7 +10,7 @@ WORKDIR /app
 COPY package*.json ./
 
  # Install the project dependencies listed in package.json
-RUN npm install
+RUN npm install --force
 
 # Copy all project files from the current directory to the container's working directory
 COPY . .

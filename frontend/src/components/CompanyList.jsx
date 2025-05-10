@@ -60,8 +60,12 @@ const CompanyList = () => {
   
     // Filter based on selected package
     if (selectedPackage) {
-      filtered = filtered.filter((company) => company.package === selectedPackage);
-    }
+      filtered = filtered.filter((company) =>
+        selectedPackage === 'Custom'
+          ? company.package?.startsWith('Custom')
+          : company.package === selectedPackage
+      );
+    }    
   
     // Filter based on selected status
     if (selectedStatus) {
@@ -110,6 +114,8 @@ const CompanyList = () => {
 
   const handleCreateCompany = async (e) => {
     e.preventDefault();
+    console.log('Submitting newCompany:', newCompany);
+
     try {
       const token = localStorage.getItem('token');
       const checkResponse = await axios.get(
@@ -127,13 +133,17 @@ const CompanyList = () => {
         return;
       }
 
-      const response = await axios.post("/api/admin/create-company", newCompany, {
+      const { customAdmins, customDoors, customUsers, ...payload } = newCompany;
+
+      console.log('Payload sent:', payload);
+
+      const response = await axios.post("/api/admin/create-company", payload, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
       });
       setCompanies([...companies, response.data]);
-      setNewCompany({ name: '', address: '', package: '' });
+      setNewCompany({ name: '', address: '', package: '', customAdmins: 0, customDoors: 0, customUsers: 0 });
       setShowModal(false);
       setError('');
       toast.success('Company created successfully');
@@ -281,6 +291,7 @@ const CompanyList = () => {
             <option value="Starter">Starter</option>
             <option value="Essential">Essential</option>
             <option value="Premium">Premium</option>
+            <option value="Custom">Custom</option>
           </select>
 
           <select
@@ -373,7 +384,7 @@ const CompanyList = () => {
               </div>
               <p className="text-gray-600 dark:text-gray-400 flex justify-between items-center w-full">
                 <span>
-                  {company.package} | {company.expiredDate ? (
+                {company.package?.startsWith('Custom') ? 'Custom' : company.package} | {company.expiredDate ? (
                     <>
                       {new Date(company.expiredDate) > new Date() ? (
                         <strong>Expires: </strong>
@@ -491,96 +502,166 @@ const CompanyList = () => {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
-          <div className="bg-white dark:bg-slate-700 p-6 rounded-lg shadow-lg w-96">
-            <h2 className="text-xl font-semibold dark:text-slate-100 text-gray-800 mb-4">Create Company</h2>
-            <form onSubmit={handleCreateCompany}>
-              <div className="mb-4">
-                <label className="block mb-2 dark:text-slate-200 text-gray-700">Name:</label>
-                <input
-                  type="text"
-                  name="name"
-                  value={newCompany.name}
-                  onChange={handleInputChange}
-                  className="w-full p-2 border dark:bg-slate-600 dark:border-slate-500 rounded dark:text-slate-100"
-                  required
-                />
-              </div>
-              <div className="mb-4">
-                <label className="block mb-2 dark:text-slate-200 text-gray-700">Address:</label>
-                <input
-                  type="text"
-                  name="address"
-                  value={newCompany.address}
-                  onChange={handleInputChange}
-                  className="w-full p-2 border dark:bg-slate-600 dark:border-slate-500 rounded dark:text-slate-100"
-                  required
-                />
-              </div>
-              <label className="block mb-2 dark:text-slate-200 text-gray-700">Choose a Plan:</label>
-              <div className="flex space-x-8">
-                {/* Starter Plan */}
-                <label htmlFor="Starter" className="flex items-center cursor-pointer space-x-2">
-                  <input
-                    type="radio"
-                    id="Starter"
-                    name="package"
-                    value="Starter"
-                    checked={newCompany.package === 'Starter'}
-                    onChange={() => setNewCompany({ ...newCompany, package: 'Starter' })}  // Update state correctly
-                    className="text-blue-600 rounded-full focus:ring-2 focus:ring-blue-300"
-                  />
-                  <span className="text-gray-700 dark:text-slate-200 text-lg">Starter</span>
-                </label>
-
-                {/* Essential Plan */}
-                <label htmlFor="Essential" className="flex items-center cursor-pointer space-x-2">
-                  <input
-                    type="radio"
-                    id="Essential"
-                    name="package"
-                    value="Essential"
-                    checked={newCompany.package === 'Essential'}
-                    onChange={() => setNewCompany({ ...newCompany, package: 'Essential' })}  // Update state correctly
-                    className="text-blue-600 rounded-full focus:ring-2 focus:ring-blue-300"
-                  />
-                  <span className="text-gray-700 dark:text-slate-200 text-lg">Essential</span>
-                </label>
-
-                {/* Premium Plan */}
-                <label htmlFor="Premium" className="flex items-center cursor-pointer space-x-2">
-                  <input
-                    type="radio"
-                    id="Premium"
-                    name="package"
-                    value="Premium"
-                    checked={newCompany.package === 'Premium'}
-                    onChange={() => setNewCompany({ ...newCompany, package: 'Premium' })}  // Update state correctly
-                    className="text-blue-600 rounded-full focus:ring-2 focus:ring-blue-300"
-                  />
-                  <span className="text-gray-700 dark:text-slate-200 text-lg">Premium</span>
-                </label>
-              </div>
-              <br/>
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-4 py-2 bg-gray-300 dark:bg-slate-500 text-gray-700 dark:text-slate-200 rounded hover:bg-gray-400 mr-2"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-blue-600 dark:bg-slate-800 text-white rounded hover:bg-blue-700"
-                >
-                  Create
-                </button>
-              </div>
-            </form>
-          </div>
+  <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
+    <div className="bg-white dark:bg-slate-700 p-6 rounded-lg shadow-lg w-96">
+      <h2 className="text-xl font-semibold dark:text-slate-100 text-gray-800 mb-4">Create Company</h2>
+      <form onSubmit={handleCreateCompany}>
+        <div className="mb-4">
+          <label className="block mb-2 dark:text-slate-200 text-gray-700">Name:</label>
+          <input
+            type="text"
+            name="name"
+            value={newCompany.name}
+            onChange={handleInputChange}
+            className="w-full p-2 border dark:bg-slate-600 dark:border-slate-500 rounded dark:text-slate-100"
+            required
+          />
         </div>
-      )}
+        <div className="mb-4">
+          <label className="block mb-2 dark:text-slate-200 text-gray-700">Address:</label>
+          <input
+            type="text"
+            name="address"
+            value={newCompany.address}
+            onChange={handleInputChange}
+            className="w-full p-2 border dark:bg-slate-600 dark:border-slate-500 rounded dark:text-slate-100"
+            required
+          />
+        </div>
+
+        <label className="block mb-2 dark:text-slate-200 text-gray-700">Choose a Plan:</label>
+        <div className="flex gap-6 mb-4">
+          {/* Starter */}
+          <label htmlFor="Starter" className="flex items-center cursor-pointer space-x-2">
+            <input
+              type="radio"
+              id="Starter"
+              name="package"
+              value="Starter"
+              checked={newCompany.package === 'Starter'}
+              onChange={() => setNewCompany({ ...newCompany, package: 'Starter' })}
+            />
+            <span className="text-gray-700 dark:text-slate-200 text-lg">Starter</span>
+          </label>
+
+          {/* Essential */}
+          <label htmlFor="Essential" className="flex items-center cursor-pointer space-x-2">
+            <input
+              type="radio"
+              id="Essential"
+              name="package"
+              value="Essential"
+              checked={newCompany.package === 'Essential'}
+              onChange={() => setNewCompany({ ...newCompany, package: 'Essential' })}
+            />
+            <span className="text-gray-700 dark:text-slate-200 text-lg">Essential</span>
+          </label>
+
+          {/* Custom */}
+          <label htmlFor="Custom" className="flex items-center cursor-pointer space-x-2">
+            <input
+              type="radio"
+              id="Custom"
+              name="package"
+              value="Custom"
+              checked={newCompany.package.startsWith('Custom')}
+              onChange={() =>
+                setNewCompany({
+                  ...newCompany,
+                  package: 'Custom 0/0/0',
+                  customAdmins: 0,
+                  customDoors: 0,
+                  customUsers: 0,
+                })
+              }
+            />
+            <span className="text-gray-700 dark:text-slate-200 text-lg">Custom</span>
+          </label>
+        </div>
+
+         {/* Custom Inputs Inline */}
+         {newCompany.package.startsWith('Custom') && (
+          <div className="flex justify-between items-center gap-2 mb-4">
+            {/* Admins */}
+            <div className="flex items-center gap-1">
+              <label className="text-sm dark:text-slate-200 text-gray-700">Admins:</label>
+              <input
+                type="number"
+                min={0}
+                value={newCompany.customAdmins || ''}
+                onChange={(e) => {
+                  const updated = {
+                    ...newCompany,
+                    customAdmins: e.target.value,
+                  };
+                  updated.package = `Custom ${updated.customAdmins || 0}/${updated.customDoors || 0}/${updated.customUsers || 0}`;
+                  setNewCompany(updated);
+                }}
+                className="w-12 p-1 border dark:bg-slate-600 dark:border-slate-500 rounded dark:text-slate-100"
+              />
+            </div>
+
+            {/* Doors */}
+            <div className="flex items-center gap-1">
+              <label className="text-sm dark:text-slate-200 text-gray-700">Doors:</label>
+              <input
+                type="number"
+                min={0}
+                value={newCompany.customDoors || ''}
+                onChange={(e) => {
+                  const updated = {
+                    ...newCompany,
+                    customDoors: e.target.value,
+                  };
+                  updated.package = `Custom ${updated.customAdmins || 0}/${updated.customDoors || 0}/${updated.customUsers || 0}`;
+                  setNewCompany(updated);
+                }}
+                className="w-12 p-1 border dark:bg-slate-600 dark:border-slate-500 rounded dark:text-slate-100"
+              />
+            </div>
+
+            {/* Users */}
+            <div className="flex items-center gap-1">
+              <label className="text-sm dark:text-slate-200 text-gray-700">Users:</label>
+              <input
+                type="number"
+                min={0}
+                value={newCompany.customUsers || ''}
+                onChange={(e) => {
+                  const updated = {
+                    ...newCompany,
+                    customUsers: e.target.value,
+                  };
+                  updated.package = `Custom ${updated.customAdmins || 0}/${updated.customDoors || 0}/${updated.customUsers || 0}`;
+                  setNewCompany(updated);
+                }}
+                className="w-14 p-1 border dark:bg-slate-600 dark:border-slate-500 rounded dark:text-slate-100"
+              />
+            </div>
+          </div>
+        )}
+
+        <br />
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setShowModal(false)}
+            className="px-4 py-2 bg-gray-300 dark:bg-slate-500 text-gray-700 dark:text-slate-200 rounded hover:bg-gray-400 mr-2"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="px-4 py-2 bg-blue-600 dark:bg-slate-800 text-white rounded hover:bg-blue-700"
+          >
+            Create
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+)}
+
     </div>
   );
 };

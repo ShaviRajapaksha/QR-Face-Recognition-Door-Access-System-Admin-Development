@@ -3,6 +3,7 @@ const Company = require('../models/Company');
 const Door = require('../models/Door');
 const History = require('../models/History');
 const User = require('../models/User');
+const PlanLimits = require('../models/PlanLimits');
 const bcrypt = require('bcrypt');
 const nodemailer = require('nodemailer');
 const fs = require('fs');
@@ -67,11 +68,9 @@ const createCompany = async (req, res) => {
   if (packageType === 'Premium') {
     expiredDate = new Date(today);
     expiredDate.setDate(today.getDate() + 366);
-  } else if (packageType === 'Essential' || packageType === 'Starter') {
+  } else {
     expiredDate = new Date(today);
     expiredDate.setDate(today.getDate() + 31);
-  } else {
-    return res.status(400).json({ error: 'Invalid package type' });
   }
   try {
     const company = new Company({ name, address, package: packageType, expiredDate });
@@ -91,11 +90,21 @@ const createAdminUser = async (req, res) => {
       return res.status(404).json({ error: 'Company not found' });
     }
 
-    if (company.package === 'Starter') {
+    if (!company.package?.startsWith('Custom')) {
+      const planLimits = await PlanLimits.findOne({ packageType: company.package });
+      if (planLimits) {
+        const adminCount = await AdminUser.countDocuments({ company: companyId });
+        if (adminCount >= planLimits.maxAdmins) {
+          return res.status(400).json({ 
+            error: `Cannot create more than ${planLimits.maxAdmins} admins for ${company.package} package` 
+          });
+        }
+      }
+    } else {
       const adminCount = await AdminUser.countDocuments({ company: companyId });
-
-      if (adminCount >= 5) {
-        return res.status(400).json({ error: 'Cannot create more than 5 admins for a Starter package' });
+      const customAdmins = parseInt(company.package.split(' ')[1], 10);
+      if (adminCount >= customAdmins) {
+        return res.status(400).json({ error: `Cannot create more than ${customAdmins} admins for a Custom package` });
       }
     }
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -109,7 +118,6 @@ const createAdminUser = async (req, res) => {
     });
     await adminUser.save();
 
-    // Add the admin user to the company's admins array
     // Add the admin user to the company's admins array
     company.admins.push(adminUser._id);
     await company.save();

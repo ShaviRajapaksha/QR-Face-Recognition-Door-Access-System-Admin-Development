@@ -5,11 +5,11 @@ import Header from "../components/Header";
 import RecentAccessDoors from "../components/RecentAccessDoors";
 import Sidebar from "../components/Sidebar";
 import Spinner from "../components/Spinner"; 
+import { ToastContainer, toast } from 'react-toastify';
 
 const Doors = () => {
   const [doors, setDoors] = useState([]);
   const [accessRecords, setAccessRecords] = useState([]);
-  console.log("Access records:", accessRecords);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -63,6 +63,23 @@ const Doors = () => {
     fetchRecentAccess();
   }, []);
 
+  const handleDeleteRecords = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.delete(`/api/history/delete-all`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        withCredentials: true,
+      });
+      setAccessRecords([]);
+      toast.success(response.data.message || "Deleted all access records.");
+    } catch (error) {
+      console.error("Error deleting access records:", error);
+      toast.error("Failed to delete access records.");
+    }
+  };
+
   return (
     <div className="flex h-full dark:bg-slate-700">
       <Sidebar />
@@ -73,13 +90,17 @@ const Doors = () => {
             Door Management
           </h2>
           {loading ? (
-            <Spinner /> 
+            <Spinner />
           ) : error ? (
             <p>Error: {error}</p>
           ) : (
             <>
               <DoorSection doors={doors} setDoors={setDoors} companyPackage={companyPackage}/>
-              <RecentAccessDoors accessRecords={accessRecords} companyName={companyName} />
+              <RecentAccessDoors
+                accessRecords={accessRecords}
+                companyName={companyName}
+                handleDeleteRecords={handleDeleteRecords}
+              />
             </>
           )}
         </div>

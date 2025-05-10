@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast, ToastContainer } from 'react-toastify';
 import "react-toastify/dist/ReactToastify.css";
 
 const DoorSection = ({ doors, setDoors, companyPackage }) => {
@@ -56,7 +57,25 @@ const DoorSection = ({ doors, setDoors, companyPackage }) => {
     setCurrentPage(0); // Reset to the first page when filtering
   };
 
-  const isAddButtonDisabled = companyPackage === 'Starter' && filteredDoors.length >= 20;
+  let isAddButtonDisabled = false;
+
+  if (companyPackage === 'Starter') {
+    isAddButtonDisabled = filteredDoors.length >= 20;
+  } else if (companyPackage === 'Essential' || companyPackage === 'Premium') {
+    isAddButtonDisabled = filteredDoors.length >= 50;
+  } else if (companyPackage?.startsWith('Custom')) {
+    const parts = companyPackage.split(' ')[1]?.split('/');
+    const customDoorLimit = parseInt(parts?.[1], 10) || 0;
+    isAddButtonDisabled = filteredDoors.length >= customDoorLimit;
+  }
+
+  const handleAddDoorClick = () => {
+    if (isAddButtonDisabled) {
+      toast.error("Door limit reached. Please upgrade your package to add more doors.");
+      return;
+    }
+    navigate('/create-door');
+  };
 
   return (
     <div className="p-4 border dark:border-none rounded-lg shadow-sm bg-white dark:bg-slate-600">
@@ -84,7 +103,7 @@ const DoorSection = ({ doors, setDoors, companyPackage }) => {
       </select>
       <button
         className={`px-4 py-2 rounded ${isAddButtonDisabled ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-700'}`}
-        onClick={() => navigate('/create-door')}
+        onClick={handleAddDoorClick}
         disabled={isAddButtonDisabled}
       >
         Add new Door
@@ -208,6 +227,7 @@ const DoorSection = ({ doors, setDoors, companyPackage }) => {
           No doors found matching your search.
         </div>
       )}
+      <ToastContainer />
     </div>
   );
 };
