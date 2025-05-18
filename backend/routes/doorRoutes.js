@@ -21,4 +21,7 @@ router.delete('/:id', authMiddleware, roleMiddleware(['Admin']), doorController.
 //set door status
 router.put('/:id/status', doorController.setdoorstatus);
 
+//set door type
+router.put('/:id/type', doorController.setdoortype);
+
 module.exports = router;

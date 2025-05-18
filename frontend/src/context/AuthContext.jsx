@@ -34,8 +34,7 @@ export const AuthProvider = ({ children }) => {
 
       navigate('/dashbord');
     } catch (err) {
-      alert('Login failed');
-      console.error(err);
+      throw err;
     }
   };
 

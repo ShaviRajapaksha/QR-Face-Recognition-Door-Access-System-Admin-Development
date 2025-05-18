@@ -5,6 +5,7 @@ import ConfirmationModal from '../components/ConfirmationModal';
 import Header from '../components/Header';
 import Sidebar from '../components/Sidebar';
 import Spinner from '../components/Spinner';
+import SmallSpinner from '../components/SmallSpinner';
 
 const DoorDetails = () => {
   const { id } = useParams();
@@ -14,6 +15,7 @@ const DoorDetails = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false); 
+  const [isUpdatingType, setIsUpdatingType] = useState(false);
 
   const itemsPerPage = 8;
   const [currentPage, setCurrentPage] = useState(0);
@@ -77,7 +79,11 @@ const DoorDetails = () => {
           },
           withCredentials: true,
         });
-        setDoor(response.data.door);
+
+        setDoor({
+          ...response.data.door,
+          type: response.data.door.doorType || 'door' // default to door
+        });
         setApprovedRequests(response.data.approvedRequests);
         setLoading(false);
       } catch (err) {
@@ -89,6 +95,41 @@ const DoorDetails = () => {
 
     fetchDoor();
   }, [id]);
+
+  const toggleDoorType = async () => {
+    try {
+      setIsUpdatingType(true);
+      console.log('Toggling door type...',door.doorType); // Debug log
+      // Determine the new type - toggle between 'door' and 'gate'
+      const newType = door.doorType === 'Door' ? 'Gate' : 'Door';
+      
+      console.log(`Sending to backend: ${newType}`); // Debug log
+  
+      const token = localStorage.getItem('token');
+      const response = await axios.put(
+        `/api/doors/${id}/type`,
+        { doorType: newType },  // Send the new type
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          withCredentials: true,
+        }
+      );
+  
+      console.log('Backend response:', response.data); // Debug log
+  
+      // Update local state with the response from backend
+      setDoor(prev => ({
+        ...prev,
+        doorType: response.data.doorType  // Ensure this matches backend response
+      }));
+  
+    } catch (err) {
+      console.error('Error updating door type:', err);
+      setError('Failed to update door type');
+    } finally {
+      setIsUpdatingType(false);
+    }
+  };
 
   const printRef = useRef();
 
@@ -118,62 +159,107 @@ const DoorDetails = () => {
           <div className="p-4 border dark:border-none rounded-lg shadow-sm bg-white dark:bg-slate-600">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Door Details */}
-              <div className="flex-1">
-                <p className="text-slate-600 dark:text-slate-100 text-4xl mb-5">
-                  <strong>Door Code:</strong> {door.doorCode}
-                  <span
-                    className={`px-3 py-2 ml-8 rounded text-lg ${
-                      door.status === 'Active' ? 'bg-green-700 text-green-100 dark:bg-green-600 dark:text-green-100' : 'bg-red-600 bg-opacity-80 text-red-100 dark:bg-red-600 dark:text-red-100'
-                    }`}
-                  >
-                    {door.status}
-                  </span>
-                </p>
-                <p className="text-slate-600 dark:text-slate-200 mb-2">
-                  <strong>Door Name:</strong> {door.roomName}
-                </p>
-                <p className="text-slate-600 dark:text-slate-200 mb-2">
-                  <strong>Location:</strong> {door.location}
-                </p>
+              <div className="flex-">
+              <p className="text-slate-600 dark:text-slate-100 text-4xl mb-5">
+  <strong>Door Code:</strong> {door.doorCode}
+  <span
+    className={`px-3 py-2 ml-8 rounded text-lg ${
+      door.status === 'Active' 
+        ? 'bg-green-700 text-green-100 dark:bg-green-600 dark:text-green-100' 
+        : 'bg-red-600 bg-opacity-80 text-red-100 dark:bg-red-600 dark:text-red-100'
+    }`}
+  >
+    {door.status}
+  </span>
+  <span
+    className={`px-3 py-2 ml-2 rounded text-lg ${
+      door.doorType === 'Gate' 
+        ? 'bg-blue-600 text-blue-100 dark:bg-blue-700 dark:text-blue-100' 
+        : 'bg-gray-600 text-gray-100 dark:bg-gray-700 dark:text-gray-100'
+    }`}
+  >
+    {door.doorType === 'Door' ? 'Door' : 'Gate'}
+  </span>
+</p>
+                  <p className="text-slate-600 dark:text-slate-200 mb-2">
+                    <strong>Door Name:</strong> {door.roomName}
+                  </p>
+                  <p className="text-slate-600 dark:text-slate-200 mb-2">
+                    <strong>Location:</strong> {door.location}
+                  </p>
+                  <div className="flex flex-wrap gap-4 items-center mt-4">
+                    <select
+                      className="px-3 py-2 h-[42px] border dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                      value={door.status}
+                      onChange={async (e) => {
+                        const newStatus = e.target.value;
 
-                <select
-                  className="px-2 py-2 mt-4 border dark:border-none dark:bg-slate-800 dark:text-slate-300 rounded"
-                  value={door.status}
-                  onChange={async (e) => {
-                    const newStatus = e.target.value;
+                        try {
+                          // Update the status in the backend
+                          const response = await fetch(`/api/doors/${door._id}/status`, {
+                            method: 'PUT',
+                            headers: {
+                              'Content-Type': 'application/json',
+                              Authorization: `Bearer ${localStorage.getItem('token')}`,
+                            },
+                            body: JSON.stringify({ status: newStatus }),
+                          });
 
-                    try {
-                      // Update the status in the backend
-                      const response = await fetch(`/api/doors/${door._id}/status`, {
-                        method: 'PUT',
-                        headers: {
-                          'Content-Type': 'application/json',
-                          Authorization: `Bearer ${localStorage.getItem('token')}`,
-                        },
-                        body: JSON.stringify({ status: newStatus }),
-                      });
+                          if (response.ok) {
+                            const updatedDoor = await response.json();
 
-                      if (response.ok) {
-                        const updatedDoor = await response.json();
-
-                        // Update the door state with the new status
-                        setDoor((prevDoor) => ({
-                          ...prevDoor,
-                          status: updatedDoor.status,
-                        }));
-                      } else {
-                        console.error('Failed to update status');
-                      }
-                    } catch (error) {
-                      console.error('Error updating status:', error);
-                    }
-                  }}
-                >
-                  <option disabled>Status</option>
-                  <option value="Active">Active</option>
-                  <option value="Inactive">Inactive</option>
-                </select>
-              </div>
+                            // Update the door state with the new status
+                            setDoor((prevDoor) => ({
+                              ...prevDoor,
+                              status: updatedDoor.status,
+                            }));
+                          } else {
+                            console.error('Failed to update status');
+                          }
+                        } catch (error) {
+                          console.error('Error updating status:', error);
+                        }
+                      }}
+                    >
+                      <option disabled>Status</option>
+                      <option value="Active">Active</option>
+                      <option value="Inactive">Inactive</option>
+                    </select>
+                    <button
+  onClick={toggleDoorType}
+  disabled={isUpdatingType}
+  className={`inline-flex items-center h-[42px] px-4 py-2 rounded-md border transition-all ${
+    door.doorType === 'gate' 
+      ? 'bg-blue-100 dark:bg-blue-900/30 border-blue-300 dark:border-blue-800 text-blue-700 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-800/40'
+      : 'bg-gray-100 dark:bg-slate-800 border-gray-300 dark:border-slate-600 text-gray-700 dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-700'
+  } ${isUpdatingType ? 'cursor-wait' : ''}`}
+>
+  {isUpdatingType ? (
+    <SmallSpinner />
+  ) : (
+    <>
+      <svg 
+        className={`w-5 h-5 mr-2 ${
+          door.doorType === 'Gate' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-slate-400'
+        }`} 
+        fill="none" 
+        stroke="currentColor" 
+        viewBox="0 0 24 24"
+      >
+        {door.doorType === 'Gate' ? (
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        ) : (
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        )}
+      </svg>
+      <span className="leading-snug">
+        {door.doorType === 'Gate' ? 'Granted Gate' : 'Standard Door'}
+      </span>
+    </>
+  )}
+</button>
+                      </div>
+                  </div>
 
               {/* QR Code */}
               <div className='flex justify-between'>
@@ -214,6 +300,7 @@ const DoorDetails = () => {
                     </button>
                   </div>
                 </div>
+                
               </div>
             </div>
           </div>

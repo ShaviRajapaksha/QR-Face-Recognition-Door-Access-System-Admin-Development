@@ -2,6 +2,7 @@ const Door = require('../models/Door');
 const AdminUser = require('../models/AdminUser');
 const PermissionRequest = require('../models/PermissionRequest');
 const User = require('../models/User');
+const PlanLimits = require('../models/PlanLimits');
 
 const createDoor = async (req, res) => {
   const { location, doorCode, roomName, qrData, qrImage, status } = req.body;
@@ -23,18 +24,46 @@ const createDoor = async (req, res) => {
       return res.status(400).json({ success: false, message: "Admin user or company not found." });
     }
 
+    // Get current door count
+    const currentDoorCount = await Door.countDocuments({ company: adminUser.company._id });
+    
+    // Handle custom packages (Custom 1/2/3 etc)
+    if (adminUser.company.package.toLowerCase().startsWith('custom')) {
+        const parts = adminUser.company.package.split(' ')[1]?.split('/');
+        const CUSTOM_DOOR_LIMIT = parseInt(parts?.[1], 10) || 0;
+      if (currentDoorCount >= CUSTOM_DOOR_LIMIT) {
+        return res.status(400).json({ 
+          success: false, 
+          message: `Door limit reached for Custom package. Maximum allowed: ${CUSTOM_DOOR_LIMIT}`
+        });
+      }
+    } else {
+      // Handle regular packages (Starter, Essential, Premium)
+      const planLimits = await PlanLimits.findOne({ packageType: adminUser.company.package });
+      if (!planLimits) {
+        return res.status(400).json({ success: false, message: "Package limits not found." });
+      }
+
+      if (currentDoorCount >= planLimits.maxDoors) {
+        return res.status(400).json({ 
+          success: false, 
+          message: `Door limit reached for ${adminUser.company.package} package. Maximum allowed: ${planLimits.maxDoors}`
+        });
+      }
+    }
+
     const newDoor = new Door({
-      location, // Use the provided location
+      location,
       doorCode,
       roomName,
       qrData,
       qrImage,
-      company: adminUser.company._id, // Attach company ID to the new door
-      admin: adminUser._id, // Attach adminUser ID to the new door
+      company: adminUser.company._id,
+      admin: adminUser._id,
       status,
     });
 
-    await newDoor.save(); // Save to database
+    await newDoor.save();
 
     res.status(201).json({ success: true, message: "QR Code saved successfully!" });
   } catch (error) {
@@ -42,7 +71,6 @@ const createDoor = async (req, res) => {
     res.status(500).json({ success: false, message: "Error saving QR Code." });
   }
 };
-
 
 const getDoorById = async (req, res) => {
   const { id } = req.params;
@@ -142,11 +170,43 @@ const setdoorstatus = async (req, res) => {
   }
 };
 
+const setdoortype = async (req, res) => {
+  console.log("Setting door type...", req.body);
+  try {
+    const { doorType } = req.body;
+    
+    // Validate the input
+    if (!['Door', 'Gate'].includes(doorType)) {
+      return res.status(400).json({ message: 'Invalid door type' });
+    }
+
+    const updatedDoor = await Door.findByIdAndUpdate(
+      req.params.id,
+      { doorType },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedDoor) {
+      return res.status(404).json({ message: 'Door not found' });
+    }
+
+    res.json({
+      message: 'Door type updated successfully',
+      doorType: updatedDoor.doorType // Ensure this matches the frontend expectation
+    });
+    
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
 module.exports = {
   createDoor,
   getDoorById,
   getAllDoors,
   updateDoor,
   deleteDoor,
+  setdoortype,
   setdoorstatus,
 };

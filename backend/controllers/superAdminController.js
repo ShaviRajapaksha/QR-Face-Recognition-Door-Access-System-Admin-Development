@@ -3,6 +3,7 @@ const Company = require('../models/Company');
 const Door = require('../models/Door');
 const History = require('../models/History');
 const User = require('../models/User');
+const PlanLimits = require('../models/PlanLimits');
 const bcrypt = require('bcrypt');
 const nodemailer = require('nodemailer');
 const fs = require('fs');
@@ -89,22 +90,17 @@ const createAdminUser = async (req, res) => {
       return res.status(404).json({ error: 'Company not found' });
     }
 
-    if (company.package === 'Starter') {
-      const adminCount = await AdminUser.countDocuments({ company: companyId });
-      if (adminCount >= 5) {
-        return res.status(400).json({ error: 'Cannot create more than 5 admins for a Starter package' });
+    if (!company.package?.startsWith('Custom')) {
+      const planLimits = await PlanLimits.findOne({ packageType: company.package });
+      if (planLimits) {
+        const adminCount = await AdminUser.countDocuments({ company: companyId });
+        if (adminCount >= planLimits.maxAdmins) {
+          return res.status(400).json({ 
+            error: `Cannot create more than ${planLimits.maxAdmins} admins for ${company.package} package` 
+          });
+        }
       }
-    } else if (company.package === 'Essential') {
-      const adminCount = await AdminUser.countDocuments({ company: companyId });
-      if (adminCount >= 20) {
-        return res.status(400).json({ error: 'Cannot create more than 20 admins for an Essential package' });
-      }
-    } else if (company.package === 'Premium') {
-      const adminCount = await AdminUser.countDocuments({ company: companyId });
-      if (adminCount >= 20) {
-        return res.status(400).json({ error: 'Cannot create more than 20 admins for a Premium package' });
-      }
-    } else if (company.package?.startsWith('Custom')) {
+    } else {
       const adminCount = await AdminUser.countDocuments({ company: companyId });
       const customAdmins = parseInt(company.package.split(' ')[1], 10);
       if (adminCount >= customAdmins) {
@@ -122,7 +118,6 @@ const createAdminUser = async (req, res) => {
     });
     await adminUser.save();
 
-    // Add the admin user to the company's admins array
     // Add the admin user to the company's admins array
     company.admins.push(adminUser._id);
     await company.save();
