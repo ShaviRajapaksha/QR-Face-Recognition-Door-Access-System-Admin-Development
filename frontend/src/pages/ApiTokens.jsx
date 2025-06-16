@@ -195,7 +195,7 @@ const ApiTokens = () => {
                 {/* Note Field */}
                 <div className="flex flex-col">
                     <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Note (optional)
+                      Description
                     </label>
                     <input
                     type="text"
