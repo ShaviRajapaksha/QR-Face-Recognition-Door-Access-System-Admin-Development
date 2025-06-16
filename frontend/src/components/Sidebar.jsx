@@ -7,8 +7,9 @@ import {
   FaUser,
   FaUserFriends,
   FaPlug,
-  FaCcVisa ,
-  FaFileAlt
+  FaCcVisa,
+  FaFileAlt,
+  FaKey
 } from "react-icons/fa";
 import { MdOutlinePayment } from "react-icons/md";
 import { NavLink, useNavigate } from "react-router-dom";
@@ -157,6 +158,18 @@ const Sidebar = () => {
                   }
                 >
                   <FaFileAlt /> Audit Logs
+                </NavLink>
+              </li>
+              <li>
+                <NavLink
+                  to="/api-tokens"
+                  className={({ isActive }) =>
+                    isActive
+                      ? " text-blue-600 flex items-center gap-4 dark:text-blue-400"
+                  : "text-gray-600 flex items-center gap-2 dark:text-slate-400"
+                  }
+                >
+                  <FaKey /> API Tokens
                 </NavLink>
               </li>
             </>

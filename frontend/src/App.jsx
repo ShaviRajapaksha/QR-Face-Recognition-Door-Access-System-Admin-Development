@@ -25,6 +25,7 @@ import AuditLogs from './pages/AuditLogsPage';
 import Payment from './pages/Payment';
 import Checkout from './pages/payment/Checkout';
 import PaymentSuccess from './pages/payment/PaymentSucess';
+import ApiTokens from './pages/ApiTokens'; // Import the new page
 
 const App = () => {
   return (
@@ -60,6 +61,7 @@ const App = () => {
             <Route path="/companies/:id" element={<ProtectedRoute allowedRoles={['SuperAdmin']}><CompanyProfile /></ProtectedRoute>} />
             <Route path="/admin-users" element={<ProtectedRoute allowedRoles={['SuperAdmin']}><AdminUsers /></ProtectedRoute>} />
             <Route path="/admin-users/:id" element={<ProtectedRoute allowedRoles={['SuperAdmin']}><AdminProfile /></ProtectedRoute>} />
+            <Route path="/api-tokens" element={<ProtectedRoute allowedRoles={['SuperAdmin']}><ApiTokens /></ProtectedRoute>} />
 
             {/* Fallback */}
             <Route path="*" element={<NotFound />} />
