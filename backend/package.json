@@ -7,8 +7,8 @@
     "test:integration": "jest --config jest.config.ts --testMatch \"**/*.test.ts\"",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "dev": "nodemon -L index.js",
-    "start": "node index.js"
+    "dev": "node init && nodemon -L index.js",
+    "start": "node init && node index.js"
   },
   "keywords": [],
   "author": "",
